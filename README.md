@@ -13,6 +13,8 @@ Use Node 22.12+ or Node 24 LTS. Run `npm ci` once and `npm run dev` to open the 
 ## Cloud development and publishing
 
 - On GitHub, open **Code → Codespaces → Create codespace on main** (subject to your Codespaces quota). The dev container installs dependencies and starts Vite automatically on port 5173. Open the forwarded **Sky Egg Rescue – live preview** port in the browser. Keep the port private.
+- If Vite is not running after the codespace starts, run `npm exec -- vite --host 0.0.0.0 --port 5173 --strictPort` in the cloud terminal and leave it running. Open port 5173 from the Ports panel.
+- Make edits in the same running codespace for immediate preview updates. After each completed iteration, run `npm run build`, commit the intended changes, push to `origin main`, and verify the remote.
 - Edits saved inside the running codespace refresh the preview automatically. Remote commits made elsewhere must first be pulled into that codespace; Pages is the permanent link for published commits.
 - Every push to `main` runs the TypeScript checks and production build in GitHub Actions and uploads a downloadable single-file game.
 - Once GitHub Pages is enabled with **GitHub Actions** as its publishing source, the workflow deploys successful builds from public `main` to https://a1franch.github.io/test-game/. The workflow can also be run manually from the Actions tab.
