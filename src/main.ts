@@ -42,12 +42,6 @@ function playSound(event: GameSound) {
   if (event === 'catch') {
     sweep(0, 370, 1050, 0.14, 0.17)
     sweep(0.025, 1250, 660, 0.09, 0.055)
-  } else if (event === 'cash') {
-    // Drawer clack and a bell with an inharmonic metallic overtone.
-    sweep(0, 300, 58, 0.07, 0.06, 'triangle')
-    sweep(0.045, 580, 130, 0.055, 0.04, 'square')
-    sweep(0.09, 1390, 1380, 0.48, 0.065)
-    sweep(0.09, 3120, 3100, 0.23, 0.024)
   } else if (event === 'chick') {
     sweep(0, 1750, 2650, 0.105, 0.046)
     sweep(0.14, 2180, 1590, 0.14, 0.045)
@@ -59,7 +53,9 @@ function playSound(event: GameSound) {
   } else if (event === 'bunny') {
     sweep(0, 1080, 650, 0.12, 0.045, 'triangle')
     sweep(0.17, 145, 52, 0.18, 0.11)
-  } else {
+  } else if (event === 'hatch') {
+    sweep(0, 740, 100, 0.045, 0.055, 'triangle')
+    sweep(0.045, 970, 170, 0.055, 0.045, 'triangle')
     sweep(0, 520, 90, 0.07, 0.14)
     sweep(0.09, 1180, 2480, 0.16, 0.08)
     sweep(0.23, 1520, 2920, 0.2, 0.07)
@@ -124,7 +120,7 @@ function boot() {
       const row = document.createElement('div')
       const count = meadow.owned.get(breed) ?? 0
       row.style.setProperty('--shell', '#' + breed.color.toString(16).padStart(6, '0'))
-      row.innerHTML = `<div><strong>${breed.kind}</strong><small>${breed.rarity} · ${breed.chance}%</small></div>
+      row.innerHTML = `<div><strong>${breed.kind}</strong><small>${breed.rarity} · ${breed.chance}% · ${breed.hatchSeconds}s</small></div>
         <div>+${breed.rate} coins/s<small>${count ? 'Owned × ' + count : 'Undiscovered'}</small></div>`
       return row
     })
@@ -146,7 +142,8 @@ function boot() {
   // Reuse one screen-space label per visible pen slot, even after the pen fills.
   const labels: HTMLDivElement[] = []
   const point = new Vector3()
-  function positionLabels() {
+  const timer = document.getElementById('timer')!
+  function positionLabels(payout: number) {
     if (!meadow.pets.length) return
     camera.updateMatrixWorld()
     meadow.pets.forEach(({ model, breed }, i) => {
@@ -158,7 +155,21 @@ function boot() {
       }
       const label = labels[i]
       const text = '+' + breed.rate + ' coins/s'
-      if (label.textContent !== text) label.textContent = text
+      if (label.dataset.pet !== model.uuid) {
+        label.dataset.pet = model.uuid
+        label.textContent = text
+        const pop = document.createElement('div')
+        pop.className = 'coin-pop'
+        pop.textContent = '+' + breed.rate
+        label.append(pop)
+      } else if (payout) {
+        label.firstElementChild!.animate([
+          { opacity: 0, transform: 'translateY(6px)' },
+          { opacity: 1, transform: 'translateY(-4px)', offset: 0.18 },
+          { opacity: 1, transform: 'translateY(-15px)', offset: 0.65 },
+          { opacity: 0, transform: 'translateY(-30px)' },
+        ], 850)
+      }
       point.copy(model.position)
       point.y += breed.kind === 'bunny' ? 1.59 : breed.kind === 'duck' ? 1.23 : 1.39
       const distance = camera.position.distanceTo(point)
@@ -175,7 +186,14 @@ function boot() {
     if (!controls.active) return
     controls.move(dt, rules.speed)
     const status = meadow.tick(dt)
-    positionLabels()
+    positionLabels(status.payout)
+    if (timer.textContent !== status.timer) {
+      timer.textContent = status.timer
+      timer.hidden = !status.timer
+    }
+    if (status.payout) money.animate([
+      { backgroundColor: '#896019' }, { backgroundColor: '#103934' },
+    ], 360)
     updateRates(status.total, status.income)
     const balance = 'Pet income  ·  ' + status.coins.toLocaleString() + ' coins  ·  +' + status.income + '/s  ▾  F'
     if (money.textContent !== balance) money.textContent = balance

@@ -3,7 +3,7 @@ import { rules, rollEgg, type Breed } from './config'
 import { egg, pet, spoon } from './models'
 import { meadow } from './world'
 
-export type GameSound = 'catch' | 'hatch' | 'cash' | Breed['kind']
+export type GameSound = 'catch' | 'hatch' | Breed['kind']
 
 export function game(
   scene: T.Scene,
@@ -13,8 +13,8 @@ export function game(
   meadow(scene)
   camera.position.set(0, 1.68, 5)
   camera.rotation.set(-0.09, 0, 0, 'YXZ')
-  const { hand, slots } = spoon(camera)
-  const basket: Breed[] = []
+  const { hand, slot } = spoon(camera)
+  let carried: Breed | undefined
   const owned = new Map<Breed, number>()
   let coins = 0, income = 0
   const ring = new T.RingGeometry(0.67, 0.74, 48)
@@ -28,7 +28,7 @@ export function game(
     notice = '',
     until = 0
   const pets: { model: T.Group; breed: Breed }[] = []
-  let nextCall = 0, nextCash = 0, caller = 0
+  let nextCall = 0, payClock = 0, caller = 0
   function toggleSpoon() {
     hand.visible = !hand.visible
     say(hand.visible ? 'Spoon equipped' : 'Spoon stowed · Press 1 to equip')
@@ -61,23 +61,28 @@ export function game(
   spawn(-3, -4, 3)
   function interact() {
     if (!hand.visible) return say('Press 1 to equip your spoon')
-    if (!basket.length) return say('Catch an egg on your spoon first')
+    if (!carried) return say('Catch an egg on your spoon first')
     if (!near()) return say('Walk closer to the straw nest')
-    while (basket.length && nest.length < 7) {
-      const breed = basket.pop()!
-      const mesh = egg(scene, breed.color)
-      nest.push({ breed, mesh, time: 0 })
-    }
-    slots.forEach((slot, i) => (slot.visible = i < basket.length))
-    say(
-      basket.length
-        ? 'Nest full • Wait for a hatch'
-        : 'Eggs tucked in • Watch them hatch!',
-    )
+    if (nest.length) return say('Nest busy · Keep your egg until the hatch')
+    const mesh = egg(scene, carried.color)
+    mesh.position.set(0, 0.43, nz)
+    nest.push({ breed: carried, mesh, time: 0 })
+    carried = undefined
+    slot.visible = false
+    say('Egg nestled · Watch it hatch!')
   }
   function tick(dt: number) {
     elapsed += dt
-    coins += income * dt
+    // Credit the balance and trigger the visual payout on the same tick.
+    let payout = 0
+    if (income) {
+      payClock += dt
+      if (payClock >= 1 - 1e-9) {
+        payClock = Math.max(0, payClock - 1)
+        payout = income
+        coins += payout
+      }
+    }
     const pos = camera.position
     pos.x = T.MathUtils.clamp(pos.x, -18, 18)
     pos.z = T.MathUtils.clamp(pos.z, -21, 15)
@@ -96,7 +101,7 @@ export function game(
     for (let i = drops.length - 1; i >= 0; i--) {
       const { mesh, mark, breed } = drops[i]
       const p = mesh.position
-      const aligned = hand.visible && Math.hypot(p.x - tip.x, p.z - tip.z) < rules.catchRadius
+      const aligned = hand.visible && !carried && Math.hypot(p.x - tip.x, p.z - tip.z) < rules.catchRadius
       mark.material = aligned ? mint : gold
       const prev = p.y
       drops[i].velocity += 0.72 * dt
@@ -104,14 +109,12 @@ export function game(
       mesh.rotation.z = 0.15 * Math.sin(elapsed * 3 + i)
       if (
         aligned &&
-        basket.length < slots.length &&
         prev >= tip.y - 0.16 &&
         p.y <= tip.y + 0.24
       ) {
-        const slot = slots[basket.length]
         slot.material = mesh.material
         slot.visible = true
-        basket.push(breed)
+        carried = breed
         playSound?.('catch')
         say(breed.rarity + ' egg caught • Take it to the nest')
       } else if (p.y > 0.18) continue
@@ -121,20 +124,15 @@ export function game(
     for (let i = nest.length - 1; i >= 0; i--) {
       const item = nest[i]
       item.time += dt
-      item.mesh.position.set(
-        0.75 * Math.sin(i * 2.4),
-        0.48,
-        nz + 0.75 * Math.cos(i * 2.4),
-      )
+      const duration = item.breed.hatchSeconds
       item.mesh.rotation.z =
-        Math.sin(21 * elapsed) * 0.22 * (item.time / rules.hatchSeconds) ** 4
-      if (item.time < rules.hatchSeconds) continue
+        Math.sin(21 * elapsed) * 0.22 * (item.time / duration) ** 4
+      if (item.time + 1e-9 < duration) continue
       scene.remove(item.mesh)
       nest.splice(i, 1)
       const { kind, rate, rarity } = item.breed
       owned.set(item.breed, (owned.get(item.breed) ?? 0) + 1)
       if (!income) {
-        nextCash = elapsed + 1
         nextCall = elapsed + 2.5
       }
       income += rate
@@ -145,10 +143,6 @@ export function game(
       if (pets.length > 12) scene.remove(pets.shift()!.model)
       total++
       say(rarity + ' ' + kind + ' hatched!  +' + rate + ' coins/s')
-    }
-    if (income && elapsed >= nextCash) {
-      playSound?.('cash')
-      nextCash = elapsed + 5
     }
     if (pets.length && elapsed >= nextCall) {
       const local = pets.filter(({ model }) => model.position.distanceTo(pos) < 8)
@@ -166,24 +160,29 @@ export function game(
       p.position.y = 0.04 * Math.abs(Math.sin(elapsed * 5 + i))
       p.rotation.y = Math.atan2(pos.x - p.position.x, pos.z - p.position.z)
     })
-    const target = basket.length ? nz : 0
+    const target = carried ? nz : 0
     const angle = Math.atan2(-pos.x, pos.z - target) + camera.rotation.y
     const arrow = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][
       ((Math.round((angle * 4) / Math.PI) % 8) + 8) % 8
     ]
     const distance = Math.round(Math.hypot(pos.x, pos.z - target))
-    const guide = basket.length
+    const current = nest[0]
+    const timer = current ? current.breed.rarity + ' egg · Hatching in ' +
+      Math.ceil(current.breed.hatchSeconds - current.time - 1e-9) + 's' : ''
+    const guide = carried
       ? near()
-        ? 'Press E to place eggs'
+        ? current ? 'Nest busy · Wait for the hatch' : 'Press E to place egg'
         : arrow + '  Nest · ' + distance + ' m'
-      : near() && nest.length
-        ? 'Hatching in ' + Math.ceil(rules.hatchSeconds - nest[0].time) + 's'
+      : near() && current
+        ? 'Watch the nest or catch your next egg'
         : pos.z < -8 || Math.abs(pos.x) > 10
           ? arrow + '  Meadow · ' + distance + ' m'
           : 'Line up the spoon with a gold ring'
     return {
       equipped: hand.visible,
-      count: basket.length,
+      count: carried ? 1 : 0,
+      timer,
+      payout,
       total,
       coins: Math.floor(coins),
       income,

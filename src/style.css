@@ -183,6 +183,30 @@ span,
   border-radius: 24px;
   white-space: pre-wrap;
 }
+#timer {
+  position: absolute;
+  top: 19%;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 24px;
+  padding: 9px 18px;
+  background: #0c302ef5;
+  color: #ffe291;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.coin-pop {
+  opacity: 0;
+  position: absolute;
+  bottom: 105%;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  color: #ffed82;
+  font: 900 21px system-ui;
+  text-shadow: 0 2px 3px #352408, 0 0 5px #352408;
+}
+.coin-pop::before { content: '● '; color: #ffc526; }
 .pet-rate {
   position: absolute;
   top: 0;

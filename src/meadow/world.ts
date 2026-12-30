@@ -107,8 +107,8 @@ export function meadow(scene: T.Scene) {
   for (const x of [-5, 5]) fence(x, nz + 5, 10, Math.PI / 2)
   fence(-5, nz + 5, 3)
   fence(2, nz + 5, 3)
-  oval(scene, 0xb07b35, 0, 0.09, nz, 1.52, 0.16, 1.52)
-  const twig = new T.TorusGeometry(1.35, 0.08, 6, 56)
+  oval(scene, 0xb07b35, 0, 0.09, nz, 0.56, 0.11, 0.56)
+  const twig = new T.TorusGeometry(0.49, 0.052, 6, 56)
   for (let i = 0; i < 12; i++) {
     const r = 0.94 + rand() * 0.14
     shape(
@@ -116,7 +116,7 @@ export function meadow(scene: T.Scene) {
       twig,
       [0xe7ab49, 0xa16732, 0xe1bd69][i % 3],
       0,
-      0.18 + i * 0.018,
+      0.12 + i * 0.012,
       nz,
       r,
       r,

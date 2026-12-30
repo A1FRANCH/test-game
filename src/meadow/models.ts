@@ -112,19 +112,12 @@ export function spoon(camera: T.Camera) {
     0.38
   oval(hand, 0x28505a, 0.423, -0.189, 0.625, 0.117, 0.125, 0.22).rotation.x =
     0.55
-  const slots = Array.from({ length: rules.capacity }, (_, i) => {
-    const e = egg(hand, rules.shells[0])
-    e.scale.multiplyScalar(0.45)
-    e.position.set(
-      Math.sin(i * 2.094) * 0.103,
-      0.083,
-      Math.cos(i * 2.094) * 0.103,
-    )
-    e.visible = false
-    return e
-  })
+  const slot = egg(hand, rules.shells[0])
+  slot.scale.multiplyScalar(0.68)
+  slot.position.set(0, 0.115, 0)
+  slot.visible = false
   hand.traverse((o) => (o.castShadow = false))
-  return { hand, slots }
+  return { hand, slot }
 }
 export function pet(scene: T.Scene, kind: Animal) {
   const p = new T.Group()
