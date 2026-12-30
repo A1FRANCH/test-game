@@ -130,12 +130,49 @@ export function pet(scene: T.Scene, kind: Animal) {
   const p = new T.Group()
   scene.add(p)
   const fur =
-    kind === 'bunny' ? 0xffe6cf : kind === 'duck' ? 0xfff2d5 : 0xffc238
+    kind === 'bunny' ? 0xd4b4ff : kind === 'duck' ? 0x50c4f7 : 0xffcb36
+  const cream = 0xfff6df
+  const gold = 0xffaf29
+  const accent = kind === 'bunny' ? 0x8046df : kind === 'duck' ? 0x174ba3 : 0xef6234
+  // Contrasting bib, bright cheeks and a tiny scarf with a gold clasp.
+  oval(p, cream, 0, 0.29, 0.22, 0.244, 0.23, 0.165)
+  oval(p, accent, 0, 0.466, 0.03, 0.319, 0.085, 0.335)
+  oval(p, gold, 0, 0.45, 0.365, 0.055, 0.055, 0.026)
+  oval(p, accent, 0.16, 0.355, 0.326, 0.061, 0.14, 0.036).rotation.z = 0.45
+  for (const side of [-1, 1]) {
+    oval(p, 0xff8f92, side * 0.18, 0.602, 0.344, 0.057, 0.029, 0.027)
+    if (kind === 'bunny') {
+      oval(p, cream, side * 0.05, 0.55, 0.387, 0.066, 0.053, 0.042)
+      oval(p, cream, side * 0.252, 0.3, 0.21, 0.087, 0.12, 0.088)
+    }
+  }
+  if (kind === 'chick') {
+    // Three flame-shaped crest feathers.
+    for (const i of [-1, 0, 1]) {
+      oval(p, i ? gold : 0xff7330, i * 0.083, 0.936, 0.1, 0.055, i ? 0.105 : 0.15, 0.062).rotation.z = -i * 0.46
+    }
+  } else if (kind === 'duck') {
+    // Aviator goggles above the eyes.
+    oval(p, 0x263764, 0, 0.818, 0.11, 0.298, 0.054, 0.282)
+    for (const side of [-1, 1]) {
+      oval(p, gold, side * 0.115, 0.837, 0.327, 0.112, 0.1, 0.058)
+      oval(p, 0x153969, side * 0.115, 0.837, 0.359, 0.089, 0.078, 0.049)
+      oval(p, 0x74f7ff, side * 0.115 - 0.025, 0.86, 0.405, 0.034, 0.016, 0.009).rotation.z = 0.5
+    }
+  } else {
+    // A jewel crown framed by the long ears.
+    oval(p, cream, 0, 0.26, -0.335, 0.14, 0.14, 0.14)
+    oval(p, gold, 0, 0.887, 0.265, 0.184, 0.05, 0.107)
+    for (const i of [-1, 0, 1]) {
+      box(p, gold, i * 0.114, 0.935, 0.274, 0.084, 0.123, 0.066).rotation.z = -i * 0.4
+    }
+    box(p, 0x7c32e8, 0, 0.963, 0.318, 0.092, 0.092, 0.056).rotation.z = Math.PI / 4
+  }
   oval(p, fur, 0, 0.31, 0, 0.32, 0.3, 0.36)
   oval(p, fur, 0, 0.65, 0.115, 0.308, 0.29, 0.29)
   for (const s of [-1, 1]) {
-    oval(p, 0x292230, s * 0.115, 0.674, 0.375, 0.033, 0.046, 0.032)
-    oval(p, 0xffffff, s * 0.115, 0.689, 0.402, 0.011, 0.012, 0.011)
+    oval(p, 0x292230, s * 0.115, 0.674, 0.375, 0.043, 0.054, 0.038)
+    oval(p, 0xffffff, s * 0.115, 0.691, 0.41, 0.014, 0.015, 0.011)
     oval(
       p,
       kind === 'bunny' ? fur : 0xf98726,
@@ -171,5 +208,6 @@ export function pet(scene: T.Scene, kind: Animal) {
     0.046,
     kind === 'bunny' ? 0.04 : 0.108,
   )
+  p.scale.setScalar(1.18)
   return p
 }

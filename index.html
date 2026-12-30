@@ -32,7 +32,15 @@ THE SOFTWARE.
   <body>
     <canvas tabindex="0" aria-label="First person egg meadow"></canvas>
     <section id="hud" hidden>
-      <header><span id="score"></span><span id="money"></span><span id="mode"></span></header>
+      <header><span id="score"></span><div id="wallet">
+        <button id="money" aria-expanded="false" aria-controls="earnings">Pet income · P</button>
+        <section id="earnings" hidden>
+          <h3>Pet earnings</h3>
+          <div id="rates"></div>
+          <div id="sum"></div>
+          <small>Click again or press P to close</small>
+        </section>
+      </div><span id="mode"></span></header>
       <div id="dot"></div>
       <div id="guide" aria-live="polite"></div>
     </section>

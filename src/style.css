@@ -112,8 +112,61 @@ small, #progress { display: block; color: #bbdcd0; font-size: 13px; }
 }
 #pets strong { text-transform: capitalize; }
 #pets > div > div:last-child { margin-left: auto; text-align: right; color: #ffdc76; }
-#money { color: #ffdc76; font-weight: 800; }
-header { flex-wrap: wrap; }
+canvas { cursor: none; }
+#wallet {
+  cursor: none;
+  position: relative;
+  pointer-events: auto;
+  margin-inline: auto;
+  z-index: 2;
+}
+#money {
+  display: block;
+  background: #103934f5;
+  color: #ffdc76;
+  border: 1px solid #ffdc76;
+  font: 800 15px system-ui;
+  font-variant-numeric: tabular-nums;
+  padding: 11px 16px;
+  box-shadow: 0 3px 0 #15302d80;
+  cursor: none;
+}
+#money:hover, #money[aria-expanded=true] { background: #225a48; }
+#earnings {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(300px, 94vw);
+  border-radius: 20px;
+  border: 1px solid #94c6a6;
+  background: #103934f7;
+  padding: 18px;
+  font-size: 16px;
+  box-shadow: 0 14px 30px #001c1a60;
+  pointer-events: none;
+}
+#earnings h3 { margin: 0 0 10px; font: bold 25px Georgia, serif; }
+#rates > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-block: 7px;
+  border-top: 1px solid #ffffff25;
+}
+#rates strong { text-transform: capitalize; }
+#sum { color: #ffdc76; font-weight: 800; margin-block: 10px; }
+@media (max-width: 1050px) {
+  #wallet { order: -1; width: 100%; }
+  #money { margin: auto; font-size: 13px; }
+  #mode, #score { font-size: 12px; padding: 6px 10px; }
+}
+header { flex-wrap: wrap; align-items: flex-start; }
+@media (min-width: 1051px) {
+  #score, #mode { flex: 1; max-width: max-content; }
+  #wallet { position: absolute; left: 50%; transform: translateX(-50%); }
+  #mode { font-size: 13px; }
+}
 #hud {
   pointer-events: none;
 }

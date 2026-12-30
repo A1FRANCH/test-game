@@ -3,7 +3,11 @@ import { rules, rollEgg, type Breed } from './config'
 import { egg, pet, spoon } from './models'
 import { meadow } from './world'
 
-export function game(scene: T.Scene, camera: T.PerspectiveCamera) {
+export function game(
+  scene: T.Scene,
+  camera: T.PerspectiveCamera,
+  playSound?: (event: 'catch' | 'hatch') => void,
+) {
   meadow(scene)
   camera.position.set(0, 1.68, 5)
   camera.rotation.set(-0.09, 0, 0, 'YXZ')
@@ -100,6 +104,7 @@ export function game(scene: T.Scene, camera: T.PerspectiveCamera) {
         slot.material = mesh.material
         slot.visible = true
         basket.push(breed)
+        playSound?.('catch')
         say(breed.rarity + ' egg caught • Take it to the nest')
       } else if (p.y > 0.18) continue
       scene.remove(mesh, mark)
@@ -121,6 +126,7 @@ export function game(scene: T.Scene, camera: T.PerspectiveCamera) {
       const { kind, rate, rarity } = item.breed
       owned.set(item.breed, (owned.get(item.breed) ?? 0) + 1)
       income += rate
+      playSound?.('hatch')
       const friend = pet(scene, kind)
       friend.position.copy(item.mesh.position)
       pets.push(friend)
