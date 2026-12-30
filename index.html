@@ -32,7 +32,7 @@ THE SOFTWARE.
   <body>
     <canvas tabindex="0" aria-label="First person egg meadow"></canvas>
     <section id="hud" hidden>
-      <header><span id="score"></span><span id="mode"></span></header>
+      <header><span id="score"></span><span id="money"></span><span id="mode"></span></header>
       <div id="dot"></div>
       <div id="guide" aria-live="polite"></div>
     </section>
@@ -44,12 +44,20 @@ THE SOFTWARE.
           meet your hatchlings.
         </p>
         <button>Enter the meadow &nbsp; →</button>
+        <button id="index">Pet Index</button>
         <aside>
-          <b>WASD</b> Walk &nbsp; <b>Mouse or arrows</b> Look<br /><b>E</b>
-          Place eggs &nbsp; <b>Esc</b> Pause
+          <b>WASD</b> Walk &nbsp; <b>Move mouse or use arrows</b> Look<br /><b>E</b>
+          Place eggs &nbsp; <b>Esc</b> Pause &nbsp; <b>I</b> Pet Index
         </aside>
       </div>
     </main>
+    <dialog aria-labelledby="bookTitle">
+      <form method="dialog"><button aria-label="Close pet index">×</button></form>
+      <h2 id="bookTitle">Pet Index</h2>
+      <div id="progress"></div>
+      <div id="pets"></div>
+      <small>Every pet earns coins while you play, including duplicates. Your collection lasts this session.</small>
+    </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

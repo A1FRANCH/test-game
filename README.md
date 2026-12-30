@@ -2,9 +2,10 @@
 
 Diego's first game. Catch eggs in the meadow, walk through the gap in the fence, and bring them to the nest. Gold rings turn mint when the spoon is lined up. Press E near the nest and wait 5.5 seconds.
 
-- WASD walks. Mouse looks around. If the pointer stays visible, hold the left mouse button and drag. Arrow keys turn and tilt in either mode.
+- WASD walks. Move the mouse to look around, even when the pointer stays visible. No mouse button is needed. Arrow keys turn and tilt in either mode.
 - Escape pauses. Leaving the window also pauses the game.
-- The last twelve animals stay in the pen. The hatch count lasts for the current session.
+- The last twelve animals stay in the pen. Press I or choose Pet Index on the menu to see your collection. Close it and select Resume to continue.
+- White eggs (65%) hatch common chicks earning 1 coin/s, blue eggs (25%) hatch rare ducks earning 5 coins/s, and purple eggs (10%) hatch epic bunnies earning 15 coins/s. Every hatch adds income, including duplicates and pets beyond the twelve displayed. Coins and discoveries last for the session. Pausing stops income.
 
 ## Developing
 

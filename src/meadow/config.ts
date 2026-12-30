@@ -7,7 +7,21 @@ export const rules = {
   reach: 3.4,
   catchRadius: 0.76,
   fieldWidth: 18,
-  shells: [0xffefcf, 0xffc68b, 0xa4e2d6],
+  shells: [0xffffff, 0x319afa, 0xb554ff],
   animals: ['chick', 'duck', 'bunny'],
 } as const
+export const catalog = [
+  { kind: rules.animals[0], rarity: 'Common', color: rules.shells[0], rate: 1, chance: 65 },
+  { kind: rules.animals[1], rarity: 'Rare', color: rules.shells[1], rate: 5, chance: 25 },
+  { kind: rules.animals[2], rarity: 'Epic', color: rules.shells[2], rate: 15, chance: 10 },
+] as const
+export type Breed = (typeof catalog)[number]
+export function rollEgg() {
+  let roll = Math.random() * 100
+  for (const breed of catalog) {
+    roll -= breed.chance
+    if (roll < 0) return breed
+  }
+  return catalog[0]
+}
 export type Animal = (typeof rules.animals)[number]

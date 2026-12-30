@@ -34,7 +34,7 @@ export function firstPerson(
     actions.mode(false)
     try {
       canvas.requestPointerLock?.()?.catch(() => {
-        /* drag controls stay active */
+        /* Free mouse movement stays active without capture. */
       })
     } catch {
       /* Embedded browsers can deny capture synchronously. */
@@ -49,10 +49,12 @@ export function firstPerson(
     actions.mode(locked)
   })
   document.addEventListener('mousemove', (e) => {
-    if (playing && locked) look(e.movementX * 0.0023, e.movementY * 0.0023)
+    if (!playing || drag) return
+    const sensitivity = locked ? 0.0023 : 0.006
+    look(e.movementX * sensitivity, e.movementY * sensitivity)
   })
   canvas.onpointerdown = (e) => {
-    if (!playing || locked || e.button !== 0) return
+    if (!playing || locked || e.pointerType === 'mouse' || e.button !== 0) return
     canvas.setPointerCapture(e.pointerId)
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY }
   }
@@ -89,6 +91,7 @@ export function firstPerson(
   }
   return {
     start,
+    pause,
     move,
     get active() {
       return playing

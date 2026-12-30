@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { rules } from './config'
+import { rules, rollEgg, type Breed } from './config'
 import { egg, pet, spoon } from './models'
 import { meadow } from './world'
 
@@ -8,7 +8,9 @@ export function game(scene: T.Scene, camera: T.PerspectiveCamera) {
   camera.position.set(0, 1.68, 5)
   camera.rotation.set(-0.09, 0, 0, 'YXZ')
   const { hand, slots } = spoon(camera)
-  const basket: T.Material[] = []
+  const basket: Breed[] = []
+  const owned = new Map<Breed, number>()
+  let coins = 0, income = 0
   const ring = new T.RingGeometry(0.67, 0.74, 48)
   const gold = new T.MeshBasicMaterial({ color: 0xffdf68, side: T.DoubleSide })
   const mint = new T.MeshBasicMaterial({ color: 0x6cffe2, side: T.DoubleSide })
@@ -20,10 +22,11 @@ export function game(scene: T.Scene, camera: T.PerspectiveCamera) {
     notice = '',
     until = 0
   const pets: T.Group[] = []
-  const nest: { mesh: T.Mesh; time: number }[] = []
+  const nest: { breed: Breed; mesh: T.Mesh; time: number }[] = []
   const drops: {
     mesh: ReturnType<typeof egg>
     mark: T.Mesh
+    breed: Breed
     velocity: number
   }[] = []
   const near = () =>
@@ -33,16 +36,14 @@ export function game(scene: T.Scene, camera: T.PerspectiveCamera) {
     until = elapsed + 2
   }
   function spawn(x: number, z: number, y: number) {
-    const mesh = egg(
-      scene,
-      rules.shells[Math.floor(Math.random() * rules.shells.length)],
-    )
+    const breed = rollEgg()
+    const mesh = egg(scene, breed.color)
     mesh.position.set(x, y, z)
     const mark = new T.Mesh(ring, gold)
     mark.rotation.x = -Math.PI / 2
     mark.position.set(x, 0.035, z)
     scene.add(mark)
-    drops.push({ mesh, mark, velocity: 0.55 })
+    drops.push({ breed, mesh, mark, velocity: 0.55 })
   }
   spawn(0.04, 4, 3.5)
   spawn(2, -2, 4.2)
@@ -51,9 +52,9 @@ export function game(scene: T.Scene, camera: T.PerspectiveCamera) {
     if (!basket.length) return say('Catch an egg on your spoon first')
     if (!near()) return say('Walk closer to the straw nest')
     while (basket.length && nest.length < 7) {
-      const mesh = egg(scene, rules.shells[0])
-      mesh.material = basket.pop()!
-      nest.push({ mesh, time: 0 })
+      const breed = basket.pop()!
+      const mesh = egg(scene, breed.color)
+      nest.push({ breed, mesh, time: 0 })
     }
     slots.forEach((slot, i) => (slot.visible = i < basket.length))
     say(
@@ -64,6 +65,7 @@ export function game(scene: T.Scene, camera: T.PerspectiveCamera) {
   }
   function tick(dt: number) {
     elapsed += dt
+    coins += income * dt
     const pos = camera.position
     pos.x = T.MathUtils.clamp(pos.x, -18, 18)
     pos.z = T.MathUtils.clamp(pos.z, -21, 15)
@@ -80,7 +82,7 @@ export function game(scene: T.Scene, camera: T.PerspectiveCamera) {
       next = elapsed + rules.spawnSeconds
     }
     for (let i = drops.length - 1; i >= 0; i--) {
-      const { mesh, mark } = drops[i]
+      const { mesh, mark, breed } = drops[i]
       const p = mesh.position
       const aligned = Math.hypot(p.x - tip.x, p.z - tip.z) < rules.catchRadius
       mark.material = aligned ? mint : gold
@@ -97,8 +99,8 @@ export function game(scene: T.Scene, camera: T.PerspectiveCamera) {
         const slot = slots[basket.length]
         slot.material = mesh.material
         slot.visible = true
-        basket.push(mesh.material)
-        say('Caught! Take your spoon to the pen')
+        basket.push(breed)
+        say(breed.rarity + ' egg caught • Take it to the nest')
       } else if (p.y > 0.18) continue
       scene.remove(mesh, mark)
       drops.splice(i, 1)
@@ -116,14 +118,15 @@ export function game(scene: T.Scene, camera: T.PerspectiveCamera) {
       if (item.time < rules.hatchSeconds) continue
       scene.remove(item.mesh)
       nest.splice(i, 1)
-      const kind =
-        rules.animals[Math.floor(Math.random() * rules.animals.length)]
+      const { kind, rate, rarity } = item.breed
+      owned.set(item.breed, (owned.get(item.breed) ?? 0) + 1)
+      income += rate
       const friend = pet(scene, kind)
       friend.position.copy(item.mesh.position)
       pets.push(friend)
       if (pets.length > 12) scene.remove(pets.shift()!)
       total++
-      say('A ' + kind + ' hatched!')
+      say(rarity + ' ' + kind + ' hatched!  +' + rate + ' coins/s')
     }
     pets.forEach((p, i) => {
       const a = i * 2.4 + elapsed * 0.13,
@@ -152,8 +155,10 @@ export function game(scene: T.Scene, camera: T.PerspectiveCamera) {
     return {
       count: basket.length,
       total,
+      coins: Math.floor(coins),
+      income,
       guide: elapsed < until ? notice : guide,
     }
   }
-  return { tick, interact }
+  return { tick, interact, owned }
 }
