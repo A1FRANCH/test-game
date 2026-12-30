@@ -10,6 +10,14 @@ Diego's first game. Catch eggs in the meadow, walk through the gap in the fence,
 
 Use Node 22.12+ or Node 24 LTS. Run `npm ci` once and `npm run dev` to open the local Vite preview. Save changes to refresh. Gameplay code changes may reset the session. Run `npm run build` for strict type checking and a portable dist/index.html that can be opened directly. Vite's development server alone does not type-check.
 
+## Cloud development and publishing
+
+- On GitHub, open **Code → Codespaces → Create codespace on main** (subject to your Codespaces quota). The dev container installs dependencies and starts Vite automatically on port 5173. Open the forwarded **Sky Egg Rescue – live preview** port in the browser. Keep the port private.
+- Edits saved inside the running codespace refresh the preview automatically. Remote commits made elsewhere must first be pulled into that codespace; Pages is the permanent link for published commits.
+- Every push to `main` runs the TypeScript checks and production build in GitHub Actions and uploads a downloadable single-file game.
+- Once GitHub Pages is enabled with **GitHub Actions** as its publishing source, the workflow deploys successful builds from public `main` to https://a1franch.github.io/test-game/. The workflow can also be run manually from the Actions tab.
+- The downloaded HTML file remains a snapshot; use the hosted link for the latest deployed version.
+
 ## Reusing the project
 
 Start a separate repository from this source. Rename the package and title, update the lockfile with npm install, and replace src/meadow and the UI. Keep the core modules independently as needed. There are no imports from core to meadow.
