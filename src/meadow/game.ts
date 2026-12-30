@@ -3,10 +3,12 @@ import { rules, rollEgg, type Breed } from './config'
 import { egg, pet, spoon } from './models'
 import { meadow } from './world'
 
+export type GameSound = 'catch' | 'hatch' | 'cash' | Breed['kind']
+
 export function game(
   scene: T.Scene,
   camera: T.PerspectiveCamera,
-  playSound?: (event: 'catch' | 'hatch') => void,
+  playSound?: (event: GameSound) => void,
 ) {
   meadow(scene)
   camera.position.set(0, 1.68, 5)
@@ -25,7 +27,12 @@ export function game(
     total = 0,
     notice = '',
     until = 0
-  const pets: T.Group[] = []
+  const pets: { model: T.Group; breed: Breed }[] = []
+  let nextCall = 0, nextCash = 0, caller = 0
+  function toggleSpoon() {
+    hand.visible = !hand.visible
+    say(hand.visible ? 'Spoon equipped' : 'Spoon stowed · Press 1 to equip')
+  }
   const nest: { breed: Breed; mesh: T.Mesh; time: number }[] = []
   const drops: {
     mesh: ReturnType<typeof egg>
@@ -53,6 +60,7 @@ export function game(
   spawn(2, -2, 4.2)
   spawn(-3, -4, 3)
   function interact() {
+    if (!hand.visible) return say('Press 1 to equip your spoon')
     if (!basket.length) return say('Catch an egg on your spoon first')
     if (!near()) return say('Walk closer to the straw nest')
     while (basket.length && nest.length < 7) {
@@ -88,7 +96,7 @@ export function game(
     for (let i = drops.length - 1; i >= 0; i--) {
       const { mesh, mark, breed } = drops[i]
       const p = mesh.position
-      const aligned = Math.hypot(p.x - tip.x, p.z - tip.z) < rules.catchRadius
+      const aligned = hand.visible && Math.hypot(p.x - tip.x, p.z - tip.z) < rules.catchRadius
       mark.material = aligned ? mint : gold
       const prev = p.y
       drops[i].velocity += 0.72 * dt
@@ -125,16 +133,31 @@ export function game(
       nest.splice(i, 1)
       const { kind, rate, rarity } = item.breed
       owned.set(item.breed, (owned.get(item.breed) ?? 0) + 1)
+      if (!income) {
+        nextCash = elapsed + 1
+        nextCall = elapsed + 2.5
+      }
       income += rate
       playSound?.('hatch')
       const friend = pet(scene, kind)
       friend.position.copy(item.mesh.position)
-      pets.push(friend)
-      if (pets.length > 12) scene.remove(pets.shift()!)
+      pets.push({ model: friend, breed: item.breed })
+      if (pets.length > 12) scene.remove(pets.shift()!.model)
       total++
       say(rarity + ' ' + kind + ' hatched!  +' + rate + ' coins/s')
     }
-    pets.forEach((p, i) => {
+    if (income && elapsed >= nextCash) {
+      playSound?.('cash')
+      nextCash = elapsed + 5
+    }
+    if (pets.length && elapsed >= nextCall) {
+      const local = pets.filter(({ model }) => model.position.distanceTo(pos) < 8)
+      if (local.length) {
+        playSound?.(local[caller++ % local.length].breed.kind)
+        nextCall = elapsed + 3.8 + Math.random() * 1.4
+      } else nextCall = elapsed + 0.5
+    }
+    pets.forEach(({ model: p }, i) => {
       const a = i * 2.4 + elapsed * 0.13,
         r = 2.25 + (i % 3) * 0.68
       const t = 1 - Math.exp(-dt * 2)
@@ -159,12 +182,13 @@ export function game(
           ? arrow + '  Meadow · ' + distance + ' m'
           : 'Line up the spoon with a gold ring'
     return {
+      equipped: hand.visible,
       count: basket.length,
       total,
       coins: Math.floor(coins),
       income,
-      guide: elapsed < until ? notice : guide,
+      guide: elapsed < until ? notice : hand.visible ? guide : 'Press 1 to equip your spoon',
     }
   }
-  return { tick, interact, owned }
+  return { tick, interact, owned, pets, toggleSpoon }
 }

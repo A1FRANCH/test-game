@@ -3,7 +3,8 @@
 Diego's first game. Catch eggs in the meadow, walk through the gap in the fence, and bring them to the nest. Gold rings turn mint when the spoon is lined up. Press E near the nest and wait 5.5 seconds.
 
 - WASD walks. Move the mouse to look around, even when the pointer stays visible. The cursor hides while playing. No mouse button is needed to look around. Arrow keys also turn and tilt.
-- Click the top Pet income counter or press P to check earnings by species, including duplicates. Clicking the meadow also toggles the panel during mouse capture. Play continues with the panel open. A pop signals a catch and chirps signal a hatch.
+- Click the top Pet income counter or press F to check earnings by species, including duplicates. Clicking the meadow also toggles the panel during mouse capture. Play continues with the panel open. A pop signals a catch and chirps signal a hatch.
+- Press 1 to stow or equip the spoon. Carried eggs stay safe, but catching and placing require the spoon. Each animal shows its own coins per second. Stand near the pen to hear the animals. The register chimes on the first payout and every five seconds while earning.
 - Escape pauses. Leaving the window also pauses the game.
 - The last twelve animals stay in the pen. Press I or choose Pet Index on the menu to see your collection. Close it and select Resume to continue.
 - White eggs (65%) hatch common chicks earning 1 coin/s, blue eggs (25%) hatch rare ducks earning 5 coins/s, and purple eggs (10%) hatch epic bunnies earning 15 coins/s. Every hatch adds income, including duplicates and pets beyond the twelve displayed. Coins and discoveries last for the session. Pausing stops income.

@@ -1,7 +1,8 @@
 import './style.css'
 import { viewport } from './core/viewport'
 import { firstPerson } from './core/firstPerson'
-import { game } from './meadow/game'
+import { Vector3 } from 'three'
+import { game, type GameSound } from './meadow/game'
 import { rules, catalog } from './meadow/config'
 
 const canvas = document.querySelector('canvas')!
@@ -21,13 +22,14 @@ function enableAudio() {
     // Browsers that block audio can still run the game.
   }
 }
-function playSound(event: 'catch' | 'hatch') {
+function playSound(event: GameSound) {
   const ctx = audio
   if (!ctx || ctx.state !== 'running') return
-  function sweep(delay: number, from: number, to: number, length: number, volume: number) {
+  function sweep(delay: number, from: number, to: number, length: number, volume: number, type: OscillatorType = 'sine') {
     const start = ctx!.currentTime + delay
     const wave = ctx!.createOscillator()
     const gain = ctx!.createGain()
+    wave.type = type
     wave.frequency.setValueAtTime(from, start)
     wave.frequency.exponentialRampToValueAtTime(to, start + length)
     gain.gain.setValueAtTime(0, start)
@@ -40,6 +42,23 @@ function playSound(event: 'catch' | 'hatch') {
   if (event === 'catch') {
     sweep(0, 370, 1050, 0.14, 0.17)
     sweep(0.025, 1250, 660, 0.09, 0.055)
+  } else if (event === 'cash') {
+    // Drawer clack and a bell with an inharmonic metallic overtone.
+    sweep(0, 300, 58, 0.07, 0.06, 'triangle')
+    sweep(0.045, 580, 130, 0.055, 0.04, 'square')
+    sweep(0.09, 1390, 1380, 0.48, 0.065)
+    sweep(0.09, 3120, 3100, 0.23, 0.024)
+  } else if (event === 'chick') {
+    sweep(0, 1750, 2650, 0.105, 0.046)
+    sweep(0.14, 2180, 1590, 0.14, 0.045)
+  } else if (event === 'duck') {
+    for (const delay of [0, 0.26]) {
+      sweep(delay, 390, 192, 0.21, 0.042, 'sawtooth')
+      sweep(delay, 865, 565, 0.16, 0.038, 'triangle')
+    }
+  } else if (event === 'bunny') {
+    sweep(0, 1080, 650, 0.12, 0.045, 'triangle')
+    sweep(0.17, 145, 52, 0.18, 0.11)
   } else {
     sweep(0, 520, 90, 0.07, 0.14)
     sweep(0.09, 1180, 2480, 0.16, 0.08)
@@ -58,7 +77,7 @@ function boot() {
       menu.hidden = false
     },
     mode() {
-      mode.textContent = 'Click for income · I Pet Index · Esc Pause'
+      mode.textContent = 'F Income · I Pet Index · Esc Pause'
     },
   })
   const money = document.getElementById('money')!
@@ -73,7 +92,9 @@ function boot() {
   money.onclick = toggleWallet
   canvas.onclick = toggleWallet
   window.addEventListener('keydown', (event) => {
-    if (event.code === 'KeyP' && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) toggleWallet()
+    if (!controls.active || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
+    if (event.code === 'KeyF') toggleWallet()
+    if (event.code === 'Digit1' || event.code === 'Numpad1') meadow.toggleSpoon()
   })
   let displayedTotal = -1
   function updateRates(total: number, income: number) {
@@ -122,15 +143,44 @@ function boot() {
     enableAudio()
     controls.start()
   }
+  // Reuse one screen-space label per visible pen slot, even after the pen fills.
+  const labels: HTMLDivElement[] = []
+  const point = new Vector3()
+  function positionLabels() {
+    if (!meadow.pets.length) return
+    camera.updateMatrixWorld()
+    meadow.pets.forEach(({ model, breed }, i) => {
+      if (!labels[i]) {
+        const label = document.createElement('div')
+        label.className = 'pet-rate'
+        hud.prepend(label)
+        labels.push(label)
+      }
+      const label = labels[i]
+      const text = '+' + breed.rate + ' coins/s'
+      if (label.textContent !== text) label.textContent = text
+      point.copy(model.position)
+      point.y += breed.kind === 'bunny' ? 1.59 : breed.kind === 'duck' ? 1.23 : 1.39
+      const distance = camera.position.distanceTo(point)
+      point.project(camera)
+      label.hidden = distance > 13 || Math.abs(point.z) > 1 || Math.abs(point.x) > 1 || Math.abs(point.y) > 1
+      if (label.hidden) return
+      const x = (point.x + 1) * innerWidth / 2
+      const y = (1 - point.y) * innerHeight / 2
+      const scale = Math.max(0.75, Math.min(1.15, 5 / distance))
+      label.style.transform = 'translate(' + x + 'px,' + y + 'px) translate(-50%, -100%) scale(' + scale + ')'
+    })
+  }
   run((dt) => {
     if (!controls.active) return
     controls.move(dt, rules.speed)
     const status = meadow.tick(dt)
+    positionLabels()
     updateRates(status.total, status.income)
-    const balance = 'Pet income  ·  ' + status.coins.toLocaleString() + ' coins  ·  +' + status.income + '/s  ▾  P'
+    const balance = 'Pet income  ·  ' + status.coins.toLocaleString() + ' coins  ·  +' + status.income + '/s  ▾  F'
     if (money.textContent !== balance) money.textContent = balance
     const count =
-      'Spoon  ' +
+      (status.equipped ? '1 · Spoon  ' : '1 · Stowed  ') +
       status.count +
       ' / ' +
       rules.capacity +
