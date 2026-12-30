@@ -1,0 +1,15 @@
+{
+  "name": "Sky Egg Rescue",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "forwardPorts": [
+    5173
+  ],
+  "portsAttributes": {
+    "5173": {
+      "label": "Sky Egg Rescue – live preview",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "postCreateCommand": "npm ci",
+  "postStartCommand": "bash -lc 'nohup npm exec -- vite --host 0.0.0.0 --port 5173 --strictPort > /tmp/sky-egg-vite.log 2>&1 < /dev/null &'"
+}
