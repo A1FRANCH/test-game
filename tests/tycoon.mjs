@@ -54,7 +54,7 @@ try {
           .reduce((a, b) => a + b, 0) +
           0.001) /
           100,
-        [.55,.6,.65,.65,.7,.7,.75][tier]-(i%2?0:.00001),
+        [0.55, 0.6, 0.65, 0.65, 0.7, 0.7, 0.75][tier] - (i % 2 ? 0 : 0.00001),
       ]
     assert.equal(
       rollEgg(0, () => sequence.shift()),
@@ -80,7 +80,7 @@ try {
   }
   assert.deepEqual(
     tiers.map((t) => t[2]),
-    [4, 7, 12, 18, 25, 35, 50].map(t=>t/1.75),
+    [4, 7, 12, 18, 25, 35, 50].map((t) => t / 1.75),
   )
   assert.deepEqual(
     upgrades.map((u) => u[3]),
@@ -167,9 +167,9 @@ try {
   catchOne()
   place(1.65)
   assert.equal(g.reserved(), 2)
-const copy=game(new Scene(),new PerspectiveCamera(),()=>{})
-copy.restore(JSON.parse(JSON.stringify(g.snapshot())))
-assert.deepEqual(copy.snapshot(),g.snapshot())
+  const copy = game(new Scene(), new PerspectiveCamera(), () => {})
+  copy.restore(JSON.parse(JSON.stringify(g.snapshot())))
+  assert.deepEqual(copy.snapshot(), g.snapshot())
   frames(65)
   assert.equal(g.pets.length, 3)
   assert.equal(g.income(), 6)
@@ -266,29 +266,34 @@ assert.deepEqual(copy.snapshot(),g.snapshot())
     assert(!floor.visible)
   }
   console.log('PASS shell split, crack audio event, corner hits and safe exit')
-const pen=new Scene(), view=new PerspectiveCamera(), sale=game(pen,view,()=>{})
-sale.pickup(0)
-assert.equal(sale.income(),0)
-sale.interact()
-assert.equal(sale.cash,0)
-sale.restore(sale.snapshot())
-assert.equal(sale.held.id,0)
-sale.pickup(0)
-assert.equal(sale.income(),2)
-sale.pickup(0)
-view.position.set(3,1.68,4)
-sale.interact()
-assert.equal(sale.cash,60)
-assert.equal(sale.pets.length,0)
-Math.random=()=>.999
-for(let i=0;i<6;i++)sale.tick(.5)
-const cracked=pen.getObjectByName('Cracked egg')
-assert(cracked)
-assert(cracked.children[2].material.vertexColors)
-sale.tick(1)
-assert.equal(cracked.parent,null)
-console.log('PASS save and restore, buyer range, sale, rainbow and shell cleanup')
-const steady = makeRain()
+  const pen = new Scene(),
+    view = new PerspectiveCamera(),
+    sale = game(pen, view, () => {})
+  sale.pickup(0)
+  assert.equal(sale.income(), 0)
+  assert(view.getObjectByName('Cube Chick'))
+  sale.interact()
+  assert.equal(sale.cash, 0)
+  sale.restore(sale.snapshot())
+  assert.equal(sale.held.id, 0)
+  sale.pickup(0)
+  assert.equal(sale.income(), 2)
+  sale.pickup(0)
+  view.position.set(3, 1.68, 4)
+  sale.interact()
+  assert.equal(sale.cash, 60)
+  assert.equal(sale.pets.length, 0)
+  Math.random = () => 0.999
+  for (let i = 0; i < 6; i++) sale.tick(0.5)
+  const cracked = pen.getObjectByName('Cracked egg')
+  assert(cracked)
+  assert(cracked.children[2].material.vertexColors)
+  sale.tick(1)
+  assert.equal(cracked.parent, null)
+  console.log(
+    'PASS save and restore, buyer range, sale, rainbow and shell cleanup',
+  )
+  const steady = makeRain()
   Math.random = () => 0.98
   for (let i = 1; i <= 5; i++)
     assert.equal(steady().rareEggs.length, Math.min(i, 4))

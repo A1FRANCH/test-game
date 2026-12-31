@@ -15,18 +15,42 @@ const colors = [
   0xffcd32, 0xa46a43, 0x2caa97, 0xf5e6f6, 0x274668, 0xe96724, 0x5a477c,
   0x5bdd85, 0xf5471b, 0xfff8fb, 0xffbd23, 0x332c56, 0x433a88, 0x404554,
 ]
-const catTail=new T.TubeGeometry(new T.CatmullRomCurve3([
- new T.Vector3(),new T.Vector3(.1,-.155,-.45),new T.Vector3(.23,.073,-.94),new T.Vector3(.28,.304,-.9)
-]),24,.039,9,false)
-const wingTips=[[.82,.38,.16],[1.38,.21,-.18],[1.21,.08,-.692],[.93,-.026,-.989],[.32,-.08,-.778]]
-const membrane=new T.BufferGeometry()
-membrane.setAttribute('position',new T.Float32BufferAttribute(wingTips.slice(1).flatMap(([x,y,z],i)=>{
- const [a,b,c]=wingTips[i]
- const mid=[(a+x)*.42,(b+y)*.4,(c+z)*.42]
- return [0,0,0,a,b,c,...mid,0,0,0,...mid,x,y,z]
-}),3))
+const catTail = new T.TubeGeometry(
+  new T.CatmullRomCurve3([
+    new T.Vector3(),
+    new T.Vector3(0.1, -0.155, -0.45),
+    new T.Vector3(0.23, 0.073, -0.94),
+    new T.Vector3(0.28, 0.304, -0.9),
+  ]),
+  24,
+  0.039,
+  9,
+  false,
+)
+const wingTips = [
+  [0.82, 0.38, 0.16],
+  [1.38, 0.21, -0.18],
+  [1.21, 0.08, -0.692],
+  [0.93, -0.026, -0.989],
+  [0.32, -0.08, -0.778],
+]
+const membrane = new T.BufferGeometry()
+membrane.setAttribute(
+  'position',
+  new T.Float32BufferAttribute(
+    wingTips.slice(1).flatMap(([x, y, z], i) => {
+      const [a, b, c] = wingTips[i]
+      const mid = [(a + x) * 0.42, (b + y) * 0.4, (c + z) * 0.42]
+      return [0, 0, 0, a, b, c, ...mid, 0, 0, 0, ...mid, x, y, z]
+    }),
+    3,
+  ),
+)
 membrane.computeVertexNormals()
-const wingSkin=new T.MeshStandardMaterial({color:0xd94c13,side:T.DoubleSide})
+const wingSkin = new T.MeshStandardMaterial({
+  color: 0xd94c13,
+  side: T.DoubleSide,
+})
 export function pet(scene: T.Scene, id: number) {
   const model = new T.Group()
   model.name = catalog[id][0]
@@ -129,105 +153,199 @@ export function pet(scene: T.Scene, id: number) {
       })
     }
   }
-  function stride(hoof:boolean){
- for(const s of sides)for(const j of sides){
- const leg=group(.153*s, .51, .43*j)
- oval(leg,fur,0,-.13,0,.094,.21,.12)
- oval(leg,fur,0,-.32,.015,.06,.155,.068)
- oval(leg,hoof?gold:ink,0,-.45,.05,.08,.063,.107)
- motions.push(t=>{leg.rotation.x=s*j*.4*Math.sin(5*t)})
- }
- }
- if(id===8){
- wings()
- ball(fur,0,.59,0,.197,.205,.49).rotation.x=-.34
- ball(gold,0,.59,.26,.155,.16,.28).rotation.x=-.55
- ball(fur,0,.82,.38,.218,.201,.221)
- for(const s of sides){
- ball(0x981e30,s*.111,.84,.553,.108,.061,.039).rotation.z=s*.35
- ball(gold,s*.117,.875,.574,.134,.029,.031).rotation.z=s*.4
- }
- eyes(.824,.592,.103,.036)
- ball(gold,0,.754,.624,.079,.064,.125)
- shape(model,cone,orange,0,.704,.715,.047,.115,.046).rotation.x=Math.PI
- for(let j=-2;j<=2;j++){
- const plumes=[0xff3522,0xff9214,0xffef78]
- const c=plumes[2-Math.abs(j)]
- ball(c,j*.06,1.036-Math.abs(j)*.045,.266,.053,.26,.068).rotation.x=-.85
- const train=group(j*.068,.49,-.25)
- oval(train,c,0,0,-.48,.067,.051,.76-Math.abs(j)*.135)
- train.rotation.y=-j*.113
- motions.push(t=>{train.rotation.x=-.24+.16*Math.sin(4*t+j)})
- }
- }else if(id===9){
- stride(true)
- ball(fur,0,.59,0,.282,.255,.781)
- ball(fur,0,.775,.51,.208,.29,.246).rotation.x=.47
- ball(fur,0,.99,.693,.235,.26,.244)
- eyes(1,.893,.118)
- for(const s of sides){
- spike(fur,s*.151,1.224,.62,.078,.248,-s*.22)
- ball(0xffafcc,s*.146,.929,.874,.052,.023,.019)
- }
- shape(model,cone,gold,0,1.375,.823,.081,.47,.081).rotation.x=.28
- const tail=group(0,.68,-.615)
- ;[0xff7fbd,0xc789ff,0x71dafa,0x9273f8,0xffa4db].forEach((c,j)=>{
- ball(c,0,1.194-j*.093,.524-j*.117,.129,.123,.176)
- oval(tail,c,(j-2)*.049,-.19,-.25,.066,.083,.411).rotation.x=-.85+j*.067
- })
- motions.push(t=>{tail.rotation.y=.31*Math.sin(3*t)})
- }else if(id===11){
- stride(false)
- ball(0x221e3b,0,.533,0,.2,.171,.72)
- for(const j of sides)ball(fur,0,.56,j*.435,.23,.203,.281)
- ball(fur,0,.682,.714,.237,.201,.216)
- for(const s of sides){
- spike(fur,s*.156,.864,.67,.087,.189,-s*.25)
- ball(ink,s*.115,.746,.882,.111,.028,.033).rotation.z=s*.26
- }
- eyes(.713,.906,.099,.034)
- ball(ink,0,.634,.93,.053,.033,.031)
- const tail=group(0,.57,-.566)
- shape(tail,catTail,fur,0,0,0)
- motions.push(t=>{tail.rotation.y=.47*Math.sin(2.8*t)})
- }else if(id===10){
- ball(fur,0,.55,0,.237,.236,.672)
- ball(cream,0,.438,.08,.205,.15,.53)
- ball(fur,0,.731,.503,.182,.416,.19).rotation.x=.56
- ball(fur,0,.979,.733,.259,.202,.292)
- ball(0xe98619,0,.879,1,.198,.119,.265)
- ball(0x8d301b,0,.782,1,.183,.053,.244)
- ball(gold,0,.721,.986,.18,.052,.224)
- for(let i=0;i<7;i++)spike(0xed6615,0,.774+.39*Math.max(0,1-i/3),.64-i*.19,.079,.244)
- for(const s of sides){
- shape(model,cone,cream,s*.183,1.199,.56,.089,.537,.089).rotation.set(-.74,0,-s*.32)
- spike(fur,s*.239,1.066,.652,.092,.319,-s*1.01)
- ball(0xff4911,s*.163,1.01,.957,.073,.052,.046)
- ball(ink,s*.163,1.01,.996,.017,.044,.011)
- ball(gold,s*.168,1.061,.943,.13,.038,.057).rotation.z=s*.33
- ball(ink,s*.09,.931,1.206,.031,.022,.034)
- spike(cream,s*.133,.782,1.154,.035,.141,Math.PI)
- for(const j of sides){
- ball(fur,s*.18,.362,j*.308,.084,.18,.123).rotation.x=.5
- for(let k=-1;k<=1;k++)spike(cream,s*.185+k*.044,.199,j*.308-.033,.024,.111,Math.PI)
- }
- const wing=group(s*.14,.671,.19)
- wing.scale.x=s
- shape(wing,membrane,wingSkin,0,0,0)
- for(const [x,y,z] of wingTips){
- const dir=new T.Vector3(x,y,z)
- const rib=oval(wing,gold,x/2,y/2,z/2,.032,dir.length()/2+.024,.032)
- rib.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir.normalize())
- }
- motions.push(t=>{wing.rotation.z=s*(.21+.49*Math.sin(t*4))})
- }
- const tail=group(0,.54,-.412)
- for(let j=0;j<11;j++){
- const r=.175-j*.013
- oval(tail,fur,Math.sin(j*.48)*.12,.014*j*j-.084*j,-j*.121,r,r,.164)
- }
- motions.push(t=>{tail.rotation.y=.34*Math.sin(t*3)})
- } else if ([0,1,2,4,6].includes(id)) {
+  function stride(hoof: boolean) {
+    for (const s of sides)
+      for (const j of sides) {
+        const leg = group(0.153 * s, 0.51, 0.43 * j)
+        oval(leg, fur, 0, -0.13, 0, 0.094, 0.21, 0.12)
+        oval(leg, fur, 0, -0.32, 0.015, 0.06, 0.155, 0.068)
+        oval(leg, hoof ? gold : ink, 0, -0.45, 0.05, 0.08, 0.063, 0.107)
+        motions.push((t) => {
+          leg.rotation.x = s * j * 0.4 * Math.sin(5 * t)
+        })
+      }
+  }
+  if (id === 8) {
+    wings()
+    ball(fur, 0, 0.59, 0, 0.197, 0.205, 0.49).rotation.x = -0.34
+    ball(gold, 0, 0.59, 0.26, 0.155, 0.16, 0.28).rotation.x = -0.55
+    ball(fur, 0, 0.82, 0.38, 0.218, 0.201, 0.221)
+    for (const s of sides) {
+      ball(0x981e30, s * 0.111, 0.84, 0.553, 0.108, 0.061, 0.039).rotation.z =
+        s * 0.35
+      ball(gold, s * 0.117, 0.875, 0.574, 0.134, 0.029, 0.031).rotation.z =
+        s * 0.4
+    }
+    eyes(0.824, 0.592, 0.103, 0.036)
+    ball(gold, 0, 0.754, 0.624, 0.079, 0.064, 0.125)
+    shape(
+      model,
+      cone,
+      orange,
+      0,
+      0.704,
+      0.715,
+      0.047,
+      0.115,
+      0.046,
+    ).rotation.x = Math.PI
+    for (let j = -2; j <= 2; j++) {
+      const plumes = [0xff3522, 0xff9214, 0xffef78]
+      const c = plumes[2 - Math.abs(j)]
+      ball(
+        c,
+        j * 0.06,
+        1.036 - Math.abs(j) * 0.045,
+        0.266,
+        0.053,
+        0.26,
+        0.068,
+      ).rotation.x = -0.85
+      const train = group(j * 0.068, 0.49, -0.25)
+      oval(train, c, 0, 0, -0.48, 0.067, 0.051, 0.76 - Math.abs(j) * 0.135)
+      train.rotation.y = -j * 0.113
+      motions.push((t) => {
+        train.rotation.x = -0.24 + 0.16 * Math.sin(4 * t + j)
+      })
+    }
+  } else if (id === 9) {
+    stride(true)
+    ball(fur, 0, 0.59, 0, 0.282, 0.255, 0.781)
+    ball(fur, 0, 0.775, 0.51, 0.208, 0.29, 0.246).rotation.x = 0.47
+    ball(fur, 0, 0.99, 0.693, 0.235, 0.26, 0.244)
+    eyes(1, 0.893, 0.118)
+    for (const s of sides) {
+      spike(fur, s * 0.151, 1.224, 0.62, 0.078, 0.248, -s * 0.22)
+      ball(0xffafcc, s * 0.146, 0.929, 0.874, 0.052, 0.023, 0.019)
+    }
+    shape(model, cone, gold, 0, 1.375, 0.823, 0.081, 0.47, 0.081).rotation.x =
+      0.28
+    const tail = group(0, 0.68, -0.615)
+    ;[0xff7fbd, 0xc789ff, 0x71dafa, 0x9273f8, 0xffa4db].forEach((c, j) => {
+      ball(c, 0, 1.194 - j * 0.093, 0.524 - j * 0.117, 0.129, 0.123, 0.176)
+      oval(
+        tail,
+        c,
+        (j - 2) * 0.049,
+        -0.19,
+        -0.25,
+        0.066,
+        0.083,
+        0.411,
+      ).rotation.x = -0.85 + j * 0.067
+    })
+    motions.push((t) => {
+      tail.rotation.y = 0.31 * Math.sin(3 * t)
+    })
+  } else if (id === 11) {
+    stride(false)
+    ball(0x221e3b, 0, 0.533, 0, 0.2, 0.171, 0.72)
+    for (const j of sides) ball(fur, 0, 0.56, j * 0.435, 0.23, 0.203, 0.281)
+    ball(fur, 0, 0.682, 0.714, 0.237, 0.201, 0.216)
+    for (const s of sides) {
+      spike(fur, s * 0.156, 0.864, 0.67, 0.087, 0.189, -s * 0.25)
+      ball(ink, s * 0.115, 0.746, 0.882, 0.111, 0.028, 0.033).rotation.z =
+        s * 0.26
+    }
+    eyes(0.713, 0.906, 0.099, 0.034)
+    ball(ink, 0, 0.634, 0.93, 0.053, 0.033, 0.031)
+    const tail = group(0, 0.57, -0.566)
+    shape(tail, catTail, fur, 0, 0, 0)
+    motions.push((t) => {
+      tail.rotation.y = 0.47 * Math.sin(2.8 * t)
+    })
+  } else if (id === 10) {
+    ball(fur, 0, 0.55, 0, 0.237, 0.236, 0.672)
+    ball(cream, 0, 0.438, 0.08, 0.205, 0.15, 0.53)
+    ball(fur, 0, 0.731, 0.503, 0.182, 0.416, 0.19).rotation.x = 0.56
+    ball(fur, 0, 0.979, 0.733, 0.259, 0.202, 0.292)
+    ball(0xe98619, 0, 0.879, 1, 0.198, 0.119, 0.265)
+    ball(0x8d301b, 0, 0.782, 1, 0.183, 0.053, 0.244)
+    ball(gold, 0, 0.721, 0.986, 0.18, 0.052, 0.224)
+    for (let i = 0; i < 7; i++)
+      spike(
+        0xed6615,
+        0,
+        0.774 + 0.39 * Math.max(0, 1 - i / 3),
+        0.64 - i * 0.19,
+        0.079,
+        0.244,
+      )
+    for (const s of sides) {
+      shape(
+        model,
+        cone,
+        cream,
+        s * 0.183,
+        1.199,
+        0.56,
+        0.089,
+        0.537,
+        0.089,
+      ).rotation.set(-0.74, 0, -s * 0.32)
+      spike(fur, s * 0.239, 1.066, 0.652, 0.092, 0.319, -s * 1.01)
+      ball(0xff4911, s * 0.163, 1.01, 0.957, 0.073, 0.052, 0.046)
+      ball(ink, s * 0.163, 1.01, 0.996, 0.017, 0.044, 0.011)
+      ball(gold, s * 0.168, 1.061, 0.943, 0.13, 0.038, 0.057).rotation.z =
+        s * 0.33
+      ball(ink, s * 0.09, 0.931, 1.206, 0.031, 0.022, 0.034)
+      spike(cream, s * 0.133, 0.782, 1.154, 0.035, 0.141, Math.PI)
+      for (const j of sides) {
+        ball(fur, s * 0.18, 0.362, j * 0.308, 0.084, 0.18, 0.123).rotation.x =
+          0.5
+        for (let k = -1; k <= 1; k++)
+          spike(
+            cream,
+            s * 0.185 + k * 0.044,
+            0.199,
+            j * 0.308 - 0.033,
+            0.024,
+            0.111,
+            Math.PI,
+          )
+      }
+      const wing = group(s * 0.14, 0.671, 0.19)
+      wing.scale.x = s
+      shape(wing, membrane, wingSkin, 0, 0, 0)
+      for (const [x, y, z] of wingTips) {
+        const dir = new T.Vector3(x, y, z)
+        const rib = oval(
+          wing,
+          gold,
+          x / 2,
+          y / 2,
+          z / 2,
+          0.032,
+          dir.length() / 2 + 0.024,
+          0.032,
+        )
+        rib.quaternion.setFromUnitVectors(
+          new T.Vector3(0, 1, 0),
+          dir.normalize(),
+        )
+      }
+      motions.push((t) => {
+        wing.rotation.z = s * (0.21 + 0.49 * Math.sin(t * 4))
+      })
+    }
+    const tail = group(0, 0.54, -0.412)
+    for (let j = 0; j < 11; j++) {
+      const r = 0.175 - j * 0.013
+      oval(
+        tail,
+        fur,
+        Math.sin(j * 0.48) * 0.12,
+        0.014 * j * j - 0.084 * j,
+        -j * 0.121,
+        r,
+        r,
+        0.164,
+      )
+    }
+    motions.push((t) => {
+      tail.rotation.y = 0.34 * Math.sin(t * 3)
+    })
+  } else if ([0, 1, 2, 4, 6].includes(id)) {
     if (id === 0) shape(model, rounded, fur, 0, 0.57, 0, 0.73, 0.7, 0.66)
     else {
       ball(
@@ -302,7 +420,17 @@ export function pet(scene: T.Scene, id: number) {
     if (id === 1)
       ball(0x613e32, 0, 0.515, -0.39, 0.157, 0.078, 0.32).rotation.x = 0.35
     if (id === 2) ball(cream, 0, 0.64, 0.105, 0.278, 0.047, 0.28)
-    if(id===0)for(const j of [-1,0,1])ball(j?gold:orange,j*.085,.94,0,.061,.15,.087).rotation.z=-j*.46
+    if (id === 0)
+      for (const j of [-1, 0, 1])
+        ball(
+          j ? gold : orange,
+          j * 0.085,
+          0.94,
+          0,
+          0.061,
+          0.15,
+          0.087,
+        ).rotation.z = -j * 0.46
   } else if (id === 12) {
     ball(fur, 0, 0.6, 0, 0.112, 0.36, 0.13)
     ball(fur, 0, 0.885, 0, 0.16, 0.158, 0.164)
@@ -321,11 +449,13 @@ export function pet(scene: T.Scene, id: number) {
     eyes(1.14, 0.545, 0.136, 0.043)
     for (const s of sides) {
       ball(ink, s * 0.052, 1, 0.623, 0.032, 0.022, 0.02)
-      const rear=group(s*.26,.56,-.55)
-oval(rear,fur,0,-.17,0,.185,.318,.21)
-oval(rear,ink,0,-.462,.046,.143,.106,.213)
-motions.push(t=>{rear.rotation.x=-s*.41*Math.sin(t*3.4)})
-      const arm = group(s * 0.46, 0.862, .29)
+      const rear = group(s * 0.26, 0.56, -0.55)
+      oval(rear, fur, 0, -0.17, 0, 0.185, 0.318, 0.21)
+      oval(rear, ink, 0, -0.462, 0.046, 0.143, 0.106, 0.213)
+      motions.push((t) => {
+        rear.rotation.x = -s * 0.41 * Math.sin(t * 3.4)
+      })
+      const arm = group(s * 0.46, 0.862, 0.29)
       oval(arm, fur, s * 0.079, -0.326, 0, 0.222, 0.462, 0.22)
       oval(arm, 0x665c66, s * 0.09, -0.691, 0.074, 0.181, 0.162, 0.185)
       motions.push((t) => {
@@ -344,8 +474,8 @@ motions.push(t=>{rear.rotation.x=-s*.41*Math.sin(t*3.4)})
       )
   } else {
     const bunny = id === 3,
-      lizard=id===7
- const y=bunny ? 0.83 : lizard ? 0.57 : 0.76
+      lizard = id === 7
+    const y = bunny ? 0.83 : lizard ? 0.57 : 0.76
     ball(fur, 0, 0.5, 0, 0.325, bunny ? 0.38 : 0.29, 0.45)
     ball(fur, 0, y, 0.354, 0.313, 0.299, 0.29)
     for (const s of sides) {
@@ -355,26 +485,9 @@ motions.push(t=>{rear.rotation.x=-s*.41*Math.sin(t*3.4)})
           -s * 0.17
         ball(0xff9cac, s * 0.13, 1.267, 0.389, 0.064, 0.259, 0.044).rotation.z =
           -s * 0.17
-      }       else
-        spike(
-          fur,
-          s * 0.201,
-          y + 0.28,
-          0.314,
-          0.12,
-          0.322,
-          -s * 0.26,
-        )
+      } else spike(fur, s * 0.201, y + 0.28, 0.314, 0.12, 0.322, -s * 0.26)
       for (const j of sides) {
-        const foot = ball(
-          fur,
-          s * 0.177,
-          0.197,
-          j * 0.233,
-          0.094,
-          0.217,
-          0.111,
-        )
+        const foot = ball(fur, s * 0.177, 0.197, j * 0.233, 0.094, 0.217, 0.111)
         motions.push((t) => {
           if (id === 3) {
             const phase = Math.min(1, (t % 1.15) / 0.8)
@@ -386,36 +499,11 @@ motions.push(t=>{rear.rotation.x=-s*.41*Math.sin(t*3.4)})
     }
     eyes(y + 0.082, lizard ? 0.66 : 0.61, lizard ? 0.207 : 0.134)
     if (!lizard) {
-      ball(
-        cream,
-        0,
-        y - 0.072,
-        0.609,
-        0.165,
-        0.098,
-        0.1,
-      )
-      ball(
-        bunny ? 0xfb8d9a : ink,
-        0,
-        y - 0.04,
-        0.7,
-        0.052,
-        0.037,
-        0.03,
-      )
+      ball(cream, 0, y - 0.072, 0.609, 0.165, 0.098, 0.1)
+      ball(bunny ? 0xfb8d9a : ink, 0, y - 0.04, 0.7, 0.052, 0.037, 0.03)
     }
     const tail = group(0, 0.48, -0.32)
-    oval(
-      tail,
-      fur,
-      0,
-      0.08,
-      -0.226,
-      0.145,
-      0.144,
-      bunny ? 0.135 : 0.377,
-    )
+    oval(tail, fur, 0, 0.08, -0.226, 0.145, 0.144, bunny ? 0.135 : 0.377)
     motions.push((t) => {
       tail.rotation.y = Math.sin(t * 3) * 0.64
     })
@@ -425,13 +513,12 @@ motions.push(t=>{rear.rotation.x=-s*.41*Math.sin(t*3.4)})
         ball(
           [0xff6292, 0xffba38, 0x5ae99a, 0x64deff, 0xa28aff][j],
           0,
-          (0.802) - 0.046 * j,
+          0.802 - 0.046 * j,
           0.166 - j * 0.13,
           0.112,
           0.133,
           0.112,
         )
-
   }
   if (id === 1) model.scale.setScalar(0.68)
   const height = [

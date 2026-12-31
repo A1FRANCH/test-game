@@ -45,12 +45,12 @@ export function odds(luck: number) {
   const sum = a.reduce((x, y) => x + y, 0)
   return a.map((x) => (100 * x) / sum)
 }
-export const split = [55,60,65,65,70,70,75]
+export const split = [55, 60, 65, 65, 70, 70, 75]
 export function rollEgg(luck: number, random = Math.random) {
   let r = random() * 100
   const t = odds(luck).findIndex((w) => (r -= w) < 0)
   const i = t < 0 ? 6 : t
-  return 2 * i + Number(random() >= split[i]/100)
+  return 2 * i + Number(random() >= split[i] / 100)
 }
 export const dropKind = (random = Math.random) =>
   random() < 0.22 ? (random() < 0.01 ? 'super' : 'bomb') : 'egg'

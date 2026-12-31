@@ -2,42 +2,57 @@ import * as T from 'three'
 import { bomb, egg, rainbow, oval } from './models'
 import { dropKind, rollEgg, tiers, velocity } from './config'
 import { insideZone } from './world'
-const fragment = new T.SphereGeometry(1,10,8,0,Math.PI)
-const shades = new T.Float32BufferAttribute(new Float32Array(fragment.attributes.position.count*3),3)
-for(let i=0;i<shades.count;i++){
- const c=new T.Color().setHSL((1-fragment.attributes.position.getY(i))*.46,1,.55)
- shades.setXYZ(i,c.r,c.g,c.b)
+const fragment = new T.SphereGeometry(1, 10, 8, 0, Math.PI)
+const shades = new T.Float32BufferAttribute(
+  new Float32Array(fragment.attributes.position.count * 3),
+  3,
+)
+for (let i = 0; i < shades.count; i++) {
+  const c = new T.Color().setHSL(
+    (1 - fragment.attributes.position.getY(i)) * 0.46,
+    1,
+    0.55,
+  )
+  shades.setXYZ(i, c.r, c.g, c.b)
 }
-fragment.setAttribute('color',shades)
-const shells=tiers.map((t,i)=>i===6?rainbow:new T.MeshStandardMaterial({color:t[3],side:T.DoubleSide}))
-function shatter(scene:T.Scene,x:number,z:number,tier:number){
- const root=new T.Group()
- root.name='Cracked egg'
- root.position.set(x,.09,z)
- scene.add(root)
- oval(root,0xfff8de,0,.01,0,.42,.028,.32)
- oval(root,0xffa900,0,.05,0,.17,.09,.16)
- const pieces=Array.from({length:10},(_,i)=>{
- const m=new T.Mesh(fragment,shells[tier])
- root.add(m)
- const a=i<2?i*Math.PI:i*Math.PI*.75
- const size=i<2?.24:.05
- m.scale.set(size,size*1.3,size)
- return {m,a,size}
- })
- let age=0
- return (dt:number)=>{
- age+=dt
- const t=Math.min(1,age/.6)
- for(const {m,a,size} of pieces){
- const r=(.12+t*(1.4-size*3))
- m.position.set(Math.sin(a)*r,size+1.65*t*(1-t),Math.cos(a)*r)
- m.rotation.set(t*(size>.1?2:6),a,t)
- }
- root.scale.setScalar(Math.min(1,Math.max(0,(.88-age)*4)))
- if(age>=.88)scene.remove(root)
- return age<.88
- }
+fragment.setAttribute('color', shades)
+const shells = tiers.map((t, i) =>
+  i === 6
+    ? rainbow
+    : new T.MeshStandardMaterial({ color: t[3], side: T.DoubleSide }),
+)
+function shatter(scene: T.Scene, x: number, z: number, tier: number) {
+  const root = new T.Group()
+  root.name = 'Cracked egg'
+  root.position.set(x, 0.09, z)
+  scene.add(root)
+  oval(root, 0xfff8de, 0, 0.01, 0, 0.42, 0.028, 0.32)
+  oval(root, 0xffa900, 0, 0.05, 0, 0.17, 0.09, 0.16)
+  const pieces = Array.from({ length: 10 }, (_, i) => {
+    const m = new T.Mesh(fragment, shells[tier])
+    root.add(m)
+    const a = i < 2 ? i * Math.PI : i * Math.PI * 0.75
+    const size = i < 2 ? 0.24 : 0.05
+    m.scale.set(size, size * 1.3, size)
+    return { m, a, size }
+  })
+  let age = 0
+  return (dt: number) => {
+    age += dt
+    const t = Math.min(1, age / 0.6)
+    for (const { m, a, size } of pieces) {
+      const r = 0.12 + t * (1.4 - size * 3)
+      m.position.set(
+        Math.sin(a) * r,
+        size + 1.65 * t * (1 - t),
+        Math.cos(a) * r,
+      )
+      m.rotation.set(t * (size > 0.1 ? 2 : 6), a, t)
+    }
+    root.scale.setScalar(Math.min(1, Math.max(0, (0.88 - age) * 4)))
+    if (age >= 0.88) scene.remove(root)
+    return age < 0.88
+  }
 }
 const ring = new T.RingGeometry(0.89, 1, 48),
   column = new T.CylinderGeometry(0.05, 0.13, 1, 12)
@@ -84,7 +99,7 @@ export function weather(
   hit: (big: boolean) => void,
 ) {
   const pos = camera.position
-  let cracks:ReturnType<typeof shatter>[]=[]
+  let cracks: ReturnType<typeof shatter>[] = []
   const flashes: { mesh: T.Mesh; age: number; radius: number }[] = []
   const drops: NonNullable<ReturnType<typeof spawn>>[] = []
   let next = 0,
@@ -147,7 +162,7 @@ export function weather(
     radius: number,
   ) => {
     time += dt
-cracks=cracks.filter(update=>update(dt))
+    cracks = cracks.filter((update) => update(dt))
     blastTime = Math.max(0, blastTime - dt)
     next -= dt
     if (next <= 0) {
@@ -186,7 +201,7 @@ cracks=cracks.filter(update=>update(dt))
           catchEgg(id)
           canCatch = false
         } else if (p.y > 0.4) continue
-else cracks.push(shatter(scene,p.x,p.z,id>>1))
+        else cracks.push(shatter(scene, p.x, p.z, id >> 1))
       } else {
         const range = Math.hypot(pos.x - p.x, pos.z - p.z)
         mark.visible = !big

@@ -79,43 +79,54 @@ export function playSound(event: GameSound) {
 }
 
 // Quiet, original plucked synth loop. Effects stay on a separate path.
-let timer:number|undefined, bus:GainNode|undefined
-export function music(on:boolean){
- const ctx=audio
- if(!ctx)return
- if(!on){
- window.clearInterval(timer)
- timer=undefined
- const old=bus
- old?.gain.setTargetAtTime(0,ctx.currentTime,.025)
- if(old)window.setTimeout(()=>old.disconnect(),300)
- bus=undefined
- return
- }
- if(timer!==undefined)return
- const mix=bus=ctx.createGain()
- mix.gain.value=.045
- mix.connect(ctx.destination)
- let next=ctx.currentTime,step=0
- const harmony=[[50,57,61,66,76],[45,52,59,64,73],[47,54,62,69,73],[43,50,59,66,69]]
- const pattern=[0,2,3,1,4,2,1,3,0,1,3,4,2,3,1,2]
- function schedule(){
- if(!ctx||ctx.state!=='running')return
- next=Math.max(next,ctx.currentTime)
- while(next<ctx.currentTime+.2){
- const chord=harmony[Math.floor(step/8)%4],note=chord[pattern[step%16]]
- const voice=ctx.createOscillator(), env=ctx.createGain()
- voice.frequency.value=440*2**((note-69)/12)
- env.gain.setValueAtTime(0,next)
- env.gain.linearRampToValueAtTime(step%8===0?.9:.48,next+.024)
- env.gain.exponentialRampToValueAtTime(.001,next+1.45)
- voice.connect(env).connect(mix)
- voice.start(next)
- voice.stop(next+1.5)
- next+=.365
- step++
- }
- }
- schedule()
- timer=window.setInterval(schedule,100)
+let timer: number | undefined, bus: GainNode | undefined
+export function music(on: boolean) {
+  const ctx = audio
+  if (!ctx) return
+  if (!on) {
+    window.clearInterval(timer)
+    timer = undefined
+    const old = bus
+    old?.gain.setTargetAtTime(0, ctx.currentTime, 0.025)
+    if (old) window.setTimeout(() => old.disconnect(), 300)
+    bus = undefined
+    return
+  }
+  if (timer !== undefined) return
+  const mix = (bus = ctx.createGain())
+  mix.gain.value = 0.045
+  mix.connect(ctx.destination)
+  let next = ctx.currentTime,
+    step = 0
+  const harmony = [
+    [50, 57, 61, 66, 76],
+    [45, 52, 59, 64, 73],
+    [47, 54, 62, 69, 73],
+    [43, 50, 59, 66, 69],
+  ]
+  const pattern = [0, 2, 3, 1, 4, 2, 1, 3, 0, 1, 3, 4, 2, 3, 1, 2]
+  function schedule() {
+    if (!ctx || ctx.state !== 'running') return
+    next = Math.max(next, ctx.currentTime)
+    while (next < ctx.currentTime + 0.2) {
+      const chord = harmony[Math.floor(step / 8) % 4],
+        note = chord[pattern[step % 16]]
+      const voice = ctx.createOscillator(),
+        env = ctx.createGain()
+      voice.frequency.value = 440 * 2 ** ((note - 69) / 12)
+      env.gain.setValueAtTime(0, next)
+      env.gain.linearRampToValueAtTime(
+        step % 8 === 0 ? 0.9 : 0.48,
+        next + 0.024,
+      )
+      env.gain.exponentialRampToValueAtTime(0.001, next + 1.45)
+      voice.connect(env).connect(mix)
+      voice.start(next)
+      voice.stop(next + 1.5)
+      next += 0.365
+      step++
+    }
+  }
+  schedule()
+  timer = window.setInterval(schedule, 100)
 }

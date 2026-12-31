@@ -4,7 +4,7 @@ import { egg, spoon, rainbow } from './models'
 import { pet } from './pets'
 import { crackEffect } from './crack'
 import { weather } from './drops'
-import { meadow, insideZone,buyer,trader } from './world'
+import { meadow, insideZone, buyer, trader } from './world'
 export type GameSound =
   | 'crack'
   | 'catch'
@@ -20,7 +20,7 @@ export function game(
   recordHit: (big: boolean) => void = () => {},
 ) {
   meadow(scene)
-trader(scene)
+  trader(scene)
   const pos = camera.position
   pos.set(0, 1.68, 10.5)
   camera.rotation.set(-0.15, 0, 0, 'YXZ')
@@ -44,26 +44,37 @@ trader(scene)
     call = 0,
     notice = '',
     until = 0
-  let held:typeof pets[number]|undefined
-let wasEquipped=true
-const nearBuyer=()=>Math.hypot(pos.x-buyer.x,pos.z-buyer.z)<2.2
-const offer=()=>held?catalog[held.id][1]*30:0
-function pickup(i:number){
- if(held){
- held.model.visible=true
- held=undefined
- hand.visible=wasEquipped
- return
- }
- if(carried>=0||!pets[i])return
- held=pets[i]
- held.model.visible=false
- wasEquipped=hand.visible
- hand.visible=false
- until=0
-}
-const capacity = () => 5 + levels[0],
-    income = () => pets.reduce((sum, p) => sum + (p===held?0:catalog[p.id][1]), 0)
+  let held: (typeof pets)[number] | undefined
+  let wasEquipped = true
+  const nearBuyer = () => Math.hypot(pos.x - buyer.x, pos.z - buyer.z) < 2.2
+  const offer = () => (held ? catalog[held.id][1] * 30 : 0)
+  const passenger = new T.Group()
+  camera.add(passenger)
+  passenger.position.set(0, -0.42, -0.87)
+  function pickup(i: number) {
+    if (held) {
+      passenger.clear()
+      held.model.visible = true
+      held = undefined
+      hand.visible = wasEquipped
+      return
+    }
+    if (carried >= 0 || !pets[i]) return
+    held = pets[i]
+    const miniature = held.model.clone()
+    miniature.rotation.set(0, -0.33, 0)
+    miniature.position.set(0, 0, 0)
+    miniature.scale.setScalar(0.29 / held.height)
+    miniature.traverse((o) => o.layers.set(1))
+    passenger.add(miniature)
+    held.model.visible = false
+    wasEquipped = hand.visible
+    hand.visible = false
+    until = 0
+  }
+  const capacity = () => 5 + levels[0],
+    income = () =>
+      pets.reduce((sum, p) => sum + (p === held ? 0 : catalog[p.id][1]), 0)
   const hatchSpeed = () => 1 + levels[3] * 0.25
   const reserved = () => jobs.filter(Boolean).length
   function say(text: string) {
@@ -87,7 +98,7 @@ const capacity = () => 5 + levels[0],
   }
   add(0, 1.2, 7.2)
   function removePet(i: number) {
-if(held&&pets[i]===held)pickup(i)
+    if (held && pets[i] === held) pickup(i)
     if (pets[i]) scene.remove(pets.splice(i, 1)[0].model)
   }
   function caught(id: number) {
@@ -98,8 +109,10 @@ if(held&&pets[i]===held)pickup(i)
     sound('catch')
     say(tier[0] + ' egg · Return through the arch')
   }
-  const eggMaterial = tiers.map(
-    (t,i) => i===6?rainbow:new T.MeshStandardMaterial({ color: t[3], roughness: 0.29 }),
+  const eggMaterial = tiers.map((t, i) =>
+    i === 6
+      ? rainbow
+      : new T.MeshStandardMaterial({ color: t[3], roughness: 0.29 }),
   )
   function hit(big: boolean) {
     recordHit(big)
@@ -133,13 +146,14 @@ if(held&&pets[i]===held)pickup(i)
     return found
   }
   function interact() {
-if(held){
- if(!nearBuyer())return say('Find the pet buyer by the right fence')
- const amount=offer(),i=pets.indexOf(held)
- removePet(i)
- cash+=amount
- return say('Sold for $'+amount.toLocaleString('en-US'))
-}
+    if (held) {
+      if (!nearBuyer()) return say('Find the pet buyer by the right fence')
+      const amount = offer(),
+        i = pets.indexOf(held)
+      removePet(i)
+      cash += amount
+      return say('Sold for $' + amount.toLocaleString('en-US'))
+    }
     if (!hand.visible) return say('Press 1 to equip the spoon')
     if (carried < 0) return say('Catch an egg first')
     if (pets.length + reserved() >= capacity())
@@ -157,6 +171,7 @@ if(held){
   }
   function tick(dt: number) {
     crack.update(dt)
+    passenger.rotation.z = 0.04 * Math.sin(elapsed * 3)
     elapsed += dt
     payClock += dt
     const paid = payClock >= 1 - 1e-9
@@ -221,50 +236,96 @@ if(held){
     const arrow = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][
       ((Math.round((angle * 4) / Math.PI) % 8) + 8) % 8
     ]
-    const guide = held?(nearBuyer()?'E · Sell '+held.model.name+' for $'+offer().toLocaleString('en-US'):'Take '+held.model.name+' to the pet buyer · F to return'): !hand.visible
-      ? '1 · Equip spoon'
-      : carried >= 0
-        ? nearest() >= 0
-          ? 'E · Place egg'
-          : arrow + '  Return to an open nest'
-        : zone
-          ? 'Line up the spoon · Avoid red rings'
-          : arrow + '  Walk through the Catch Zone arch'
+    const guide = held
+      ? nearBuyer()
+        ? 'E · Sell ' +
+          held.model.name +
+          ' for $' +
+          offer().toLocaleString('en-US')
+        : 'Take ' + held.model.name + ' to the pet buyer · F to return'
+      : !hand.visible
+        ? '1 · Equip spoon'
+        : carried >= 0
+          ? nearest() >= 0
+            ? 'E · Place egg'
+            : arrow + '  Return to an open nest'
+          : zone
+            ? 'Line up the spoon · Avoid red rings'
+            : arrow + '  Walk through the Catch Zone arch'
     return { warning, rareEggs, paid, guide: elapsed < until ? notice : guide }
   }
-  function snapshot(){return {cash,levels:[...levels],ids:pets.map(p=>p.id),held:held?pets.indexOf(held):-1,carried,jobs:jobs.map(j=>j&&({id:j.id,remaining:j.remaining})),seen:[...seen]}}
-return {
+  function snapshot() {
+    return {
+      cash,
+      levels: [...levels],
+      ids: pets.map((p) => p.id),
+      held: held ? pets.indexOf(held) : -1,
+      carried,
+      jobs: jobs.map((j) => j && { id: j.id, remaining: j.remaining }),
+      seen: [...seen],
+    }
+  }
+  return {
     tick,
     buy,
-pickup,offer,nearBuyer,
-get held(){return held},
-snapshot,
-restore(data:ReturnType<typeof snapshot>){
-const valid=(id:number)=>Number.isInteger(id)&&!!catalog[id]
-if(!Number.isSafeInteger(data.cash)||data.cash<0||data.levels.length!==levels.length||!data.levels.every((l,i)=>Number.isInteger(l)&&l>=0&&l<=upgrades[i][3])||
- !data.ids.every(valid)||!data.seen.every(valid)||data.jobs.length!==jobs.length||
- !data.jobs.every((j,i)=>j===null||(i<=data.levels[5]&&valid(j.id)&&Number.isFinite(j.remaining)&&j.remaining>0&&j.remaining<=tiers[j.id>>1][2]))||
- data.ids.length+data.jobs.filter(Boolean).length>5+data.levels[0]||
- (data.carried!==-1&&!valid(data.carried))||!Number.isInteger(data.held)||data.held< -1||data.held>=data.ids.length||(data.held>=0&&data.carried>=0))throw Error('Invalid save')
-while(pets.length)removePet(0)
-cash=data.cash
-levels.splice(0,levels.length,...data.levels)
-data.ids.forEach((id,i)=>add(id,Math.sin(i*2.4)*2,7+Math.cos(i*2.4)*2))
-data.seen.forEach(id=>seen.add(id))
-carried=data.carried
-slot.visible=carried>=0
-if(slot.visible)slot.material=eggMaterial[carried>>1]
-if(data.held>=0)pickup(data.held)
-data.jobs.forEach((j,i)=>{
- const old=jobs[i]
- if(old)scene.remove(old.mesh)
- jobs[i]=null
- if(!j)return
- const mesh=egg(scene,tiers[j.id>>1][3])
- mesh.position.set(nests[i][0],.44,nests[i][1])
- jobs[i]={...j,mesh}
-})
-},
+    pickup,
+    offer,
+    nearBuyer,
+    get held() {
+      return held
+    },
+    snapshot,
+    restore(data: ReturnType<typeof snapshot>) {
+      const valid = (id: number) => Number.isInteger(id) && !!catalog[id]
+      if (
+        !Number.isSafeInteger(data.cash) ||
+        data.cash < 0 ||
+        data.levels.length !== levels.length ||
+        !data.levels.every(
+          (l, i) => Number.isInteger(l) && l >= 0 && l <= upgrades[i][3],
+        ) ||
+        !data.ids.every(valid) ||
+        !data.seen.every(valid) ||
+        data.jobs.length !== jobs.length ||
+        !data.jobs.every(
+          (j, i) =>
+            j === null ||
+            (i <= data.levels[5] &&
+              valid(j.id) &&
+              Number.isFinite(j.remaining) &&
+              j.remaining > 0 &&
+              j.remaining <= tiers[j.id >> 1][2]),
+        ) ||
+        data.ids.length + data.jobs.filter(Boolean).length >
+          5 + data.levels[0] ||
+        (data.carried !== -1 && !valid(data.carried)) ||
+        !Number.isInteger(data.held) ||
+        data.held < -1 ||
+        data.held >= data.ids.length ||
+        (data.held >= 0 && data.carried >= 0)
+      )
+        throw Error('Invalid save')
+      while (pets.length) removePet(0)
+      cash = data.cash
+      levels.splice(0, levels.length, ...data.levels)
+      data.ids.forEach((id, i) =>
+        add(id, Math.sin(i * 2.4) * 2, 7 + Math.cos(i * 2.4) * 2),
+      )
+      data.seen.forEach((id) => seen.add(id))
+      carried = data.carried
+      slot.visible = carried >= 0
+      if (slot.visible) slot.material = eggMaterial[carried >> 1]
+      if (data.held >= 0) pickup(data.held)
+      data.jobs.forEach((j, i) => {
+        const old = jobs[i]
+        if (old) scene.remove(old.mesh)
+        jobs[i] = null
+        if (!j) return
+        const mesh = egg(scene, tiers[j.id >> 1][3])
+        mesh.position.set(nests[i][0], 0.44, nests[i][1])
+        jobs[i] = { ...j, mesh }
+      })
+    },
     interact,
     dropEgg() {
       if (carried < 0) return
@@ -282,7 +343,7 @@ data.jobs.forEach((j,i)=>{
     pets,
     jobs,
     toggleSpoon() {
-if(held)return
+      if (held) return
       hand.visible = !hand.visible
     },
     get cash() {
