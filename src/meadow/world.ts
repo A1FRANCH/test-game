@@ -272,13 +272,18 @@ export function trader(scene: T.Scene) {
         0.074,
       )
   scene.add(g)
+  const arms: T.Group[] = []
   const skin = 0xc88353,
     navy = 0x203356
   for (const s of [-1, 1]) {
     box(g, navy, s * 0.138, 0.37, 0, 0.23, 0.68, 0.23)
     oval(g, 0x693917, s * 0.138, 0.12, 0.066, 0.154, 0.114, 0.203)
-    oval(g, 0x168376, s * 0.335, 1, 0, 0.101, 0.284, 0.13)
-    oval(g, skin, s * 0.335, 0.767, 0.041, 0.096, 0.133, 0.106)
+    const arm = new T.Group()
+    arm.position.set(s * 0.335, 1.18, 0)
+    g.add(arm)
+    arms.push(arm)
+    oval(arm, 0x168376, 0, -0.18, 0, 0.101, 0.284, 0.13)
+    oval(arm, skin, 0, -0.413, 0.041, 0.096, 0.133, 0.106)
   }
   oval(g, 0x168376, 0, 0.953, 0, 0.328, 0.459, 0.214)
   box(g, navy, 0, 0.94, 0.164, 0.415, 0.493, 0.11)
@@ -291,6 +296,72 @@ export function trader(scene: T.Scene) {
   oval(g, 0xffb539, 0, 1.773, 0, 0.399, 0.048, 0.367)
   oval(g, 0xd68931, 0, 1.823, 0, 0.251, 0.158, 0.244)
   oval(g, 0xffcc3d, 0, 0.984, 0.225, 0.09, 0.09, 0.023)
+  const display = new T.Group(),
+    reveal = new T.Group()
+  display.name = 'Tom hatch'
+  display.visible = false
+  display.position.set(-0.49, 1.026, 0.62)
+  g.add(display)
+  display.add(reveal)
+  const shell = new T.SphereGeometry(1, 16, 14, 0, Math.PI)
+  const porcelain = new T.MeshStandardMaterial({
+    color: ivory,
+    side: T.DoubleSide,
+  })
+  const halves = [-1, 1].map((side) => {
+    const half = new T.Mesh(shell, porcelain)
+    half.rotation.y = (side * Math.PI) / 2
+    display.add(half)
+    return half
+  })
+  let age = 3
+  return {
+    start(model: T.Group) {
+      age = 0
+      display.visible = true
+      reveal.clear()
+      const baby = model.clone()
+      baby.visible = true
+      baby.rotation.set(0, 0, 0)
+      baby.position.set(0, 0, 0)
+      baby.scale.setScalar(1)
+      const bounds = new T.Box3().setFromObject(baby, true),
+        size = bounds.getSize(new T.Vector3())
+      const scale = Math.min(0.43 / size.y, 0.64 / size.x, 0.54 / size.z)
+      baby.scale.setScalar(scale)
+      baby.position.y = -bounds.min.y * scale
+      reveal.add(baby)
+    },
+    animate(dt: number) {
+      if (!display.visible) return
+      age += dt
+      const open = T.MathUtils.smoothstep(age, 0.43, 0.88),
+        fade = 1 - T.MathUtils.smoothstep(age, 2.35, 2.85)
+      const cheer = Math.sin(Math.PI * T.MathUtils.smoothstep(age, 0.36, 2.43))
+      arms.forEach((arm, i) => {
+        arm.rotation.z = (i ? 1 : -1) * cheer * 2.23
+        arm.rotation.x = -cheer * 0.64
+      })
+      halves.forEach((half, i) => {
+        const side = i ? 1 : -1
+        half.position.set(
+          side * 0.226 * open,
+          0.204 - 0.127 * open + 0.1 * Math.sin(Math.PI * open),
+          0,
+        )
+        half.rotation.z =
+          0.18 * Math.sin(age * 34) * (1 - open) - side * open * 1.55
+        half.scale.set(0.15, 0.202, 0.15).multiplyScalar(fade)
+      })
+      reveal.scale.setScalar(open * fade)
+      reveal.position.y = 0.046 + 0.19 * Math.sin(Math.PI * open)
+      reveal.rotation.y = 0.33 * Math.sin(age * 5)
+      if (age >= 2.85) {
+        display.visible = false
+        reveal.clear()
+      }
+    },
+  }
 }
 export const insideZone = (x: number, z: number) =>
   Math.abs(x) <= 9 && z <= 0 && z >= -16

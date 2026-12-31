@@ -20,7 +20,9 @@ export function game(
   recordHit: (big: boolean) => void = () => {},
 ) {
   meadow(scene)
-  trader(scene)
+  const tom = trader(scene)
+  const hatches: { id: number; fresh: boolean; model: T.Group }[] = []
+  let celebration = 0
   const pos = camera.position
   pos.set(0, 1.68, 10.5)
   camera.rotation.set(-0.15, 0, 0, 'YXZ')
@@ -50,7 +52,7 @@ export function game(
   const offer = () => (held ? catalog[held.id][1] * 30 : 0)
   const passenger = new T.Group()
   camera.add(passenger)
-  passenger.position.set(0, -0.418, -0.95)
+  passenger.position.set(0, -0.465, -0.95)
   passenger.visible = false
   const grip = new T.Group()
   passenger.add(grip)
@@ -162,7 +164,7 @@ export function game(
     miniature.scale.setScalar(1)
     const bounds = new T.Box3().setFromObject(miniature, true)
     const size = bounds.getSize(new T.Vector3())
-    const scale = Math.min(0.392 / size.y, 0.79 / size.x, 0.665 / size.z)
+    const scale = Math.min(0.474 / size.y, 0.948 / size.x, 0.798 / size.z)
     miniature.scale.setScalar(scale)
     miniature.position.y = -bounds.min.y * scale + 0.012
     miniature.traverse((o) => o.layers.set(1))
@@ -196,6 +198,7 @@ export function game(
     p.animate(0)
     pets.push(p)
     seen.add(id)
+    return p
   }
   add(0, 1.2, 7.2)
   function removePet(i: number) {
@@ -246,23 +249,20 @@ export function game(
     })
     return found
   }
+  function confirmSale(pet: (typeof pets)[number]) {
+    if (held !== pet || !passenger.visible || !nearBuyer()) return false
+    const amount = offer(),
+      i = pets.indexOf(held)
+    removePet(i)
+    cash += amount
+    say('Sold for $' + amount.toLocaleString('en-US'))
+    return true
+  }
+  const canTalk = () =>
+    nearBuyer() && !(hand.visible && carried >= 0 && nearest() >= 0)
   function interact() {
-    if (
-      held &&
-      nearBuyer() &&
-      !passenger.visible &&
-      !(hand.visible && carried >= 0 && nearest() >= 0)
-    )
-      return say('Press 2 to hold your pet before selling')
-    if (held && passenger.visible && !nearBuyer())
-      return say('Take your pet to the stand · 1 Spoon')
-    if (held && passenger.visible && nearBuyer()) {
-      const amount = offer(),
-        i = pets.indexOf(held)
-      removePet(i)
-      cash += amount
-      return say('Sold for $' + amount.toLocaleString('en-US'))
-    }
+    if (canTalk()) return 'tom'
+    if (passenger.visible) return say('Take your pet to Tom · 1 Spoon')
     if (!hand.visible) return say('Press 1 to equip the spoon')
     if (carried < 0) return say('Catch an egg first')
     if (pets.length + reserved() >= capacity())
@@ -306,9 +306,10 @@ export function game(
       if (job.remaining > 1e-8) return
       scene.remove(job.mesh)
       jobs[i] = null
-      add(job.id, nests[i][0], nests[i][1])
+      const fresh = !seen.has(job.id)
+      const baby = add(job.id, nests[i][0], nests[i][1])
+      hatches.push({ id: job.id, fresh, model: baby.model })
       sound('hatch')
-      say(catalog[job.id][0] + ' hatched!')
     })
     pets.forEach((p, i) => {
       const a = 1.1 + elapsed * 0.22 + i * 2.4,
@@ -346,34 +347,34 @@ export function game(
       ((Math.round((angle * 4) / Math.PI) % 8) + 8) % 8
     ]
     const target = pets[targetPet()]
-    const guide =
-      held && passenger.visible
-        ? nearBuyer()
-          ? 'E · Sell ' +
-            held.model.name +
-            ' for $' +
-            offer().toLocaleString('en-US')
-          : 'Take ' + held.model.name + ' to the stand · T Return'
-        : held &&
-            nearBuyer() &&
-            !(hand.visible && carried >= 0 && nearest() >= 0)
-          ? '2 · Equip ' + held.model.name + ' to sell'
-          : target
-            ? 'T · Pick up ' +
-              target.model.name +
-              (carried >= 0 && nearest() >= 0 ? ' · E Place egg' : '')
-            : !hand.visible
-              ? '1 · Equip spoon'
-              : carried >= 0
-                ? nearest() >= 0
-                  ? 'E · Place egg'
-                  : arrow + '  Return to an open nest'
-                : zone
-                  ? 'Line up the spoon · Avoid red rings'
-                  : arrow + '  Walk through the Catch Zone arch'
+    celebration -= dt
+    const hatch = celebration <= 0 ? hatches.shift() : undefined
+    if (hatch) {
+      celebration = 3
+      tom.start(hatch.model)
+    }
+    tom.animate(dt)
+    const guide = canTalk()
+      ? 'E · Talk to Tom'
+      : held && passenger.visible
+        ? 'Take ' + held.model.name + ' to Tom · T Return'
+        : target
+          ? 'T · Pick up ' +
+            target.model.name +
+            (carried >= 0 && nearest() >= 0 ? ' · E Place egg' : '')
+          : !hand.visible
+            ? '1 · Equip spoon'
+            : carried >= 0
+              ? nearest() >= 0
+                ? 'E · Place egg'
+                : arrow + '  Return to an open nest'
+              : zone
+                ? 'Line up the spoon · Avoid red rings'
+                : arrow + '  Walk through the Catch Zone arch'
     return {
       warning,
       rareEggs,
+      hatch,
       paid,
       target,
       guide: elapsed < until ? notice : guide,
@@ -469,6 +470,7 @@ export function game(
       })
     },
     interact,
+    confirmSale,
     dropEgg() {
       if (carried < 0) return
       crack.start(tiers[carried >> 1][3])

@@ -327,7 +327,14 @@ try {
   sale.togglePetSlot()
   sale.restore(sale.snapshot())
   assert(sale.petEquipped && !sale.equipped)
-  sale.interact()
+  assert.equal(sale.interact(), 'tom')
+  assert.equal(sale.cash, 0)
+  const offered = sale.held
+  sale.togglePetSlot()
+  assert(!sale.confirmSale(offered))
+  sale.togglePetSlot()
+  assert(sale.confirmSale(offered))
+  assert(!sale.confirmSale(offered))
   assert.equal(sale.cash, 60)
   assert.equal(sale.carried, 12)
   assert.equal(sale.equipped, true)
@@ -349,6 +356,26 @@ try {
   assert.equal(cracked.parent, null)
   console.log(
     'PASS save and restore, buyer range, sale, rainbow and shell cleanup',
+  )
+  const nursery = new Scene(),
+    tw = game(nursery, new PerspectiveCamera(), () => {})
+  const seed = tw.snapshot()
+  seed.levels[5] = 1
+  seed.jobs[0] = { id: 3, remaining: 0.001 }
+  seed.jobs[1] = { id: 3, remaining: 0.001 }
+  tw.restore(seed)
+  const first = tw.tick(0.05).hatch
+  assert.equal(first.id, 3)
+  assert(first.fresh)
+  assert(nursery.getObjectByName('Tom hatch').visible)
+  let second
+  for (let j = 0; j < 63; j++) second = tw.tick(0.05).hatch ?? second
+  assert.equal(second.id, 3)
+  assert(!second.fresh)
+  for (let j = 0; j < 65; j++) tw.tick(0.05)
+  assert(!nursery.getObjectByName('Tom hatch').visible)
+  console.log(
+    'PASS Tom confirmation, concurrent hatches, first discovery and counter animation',
   )
   const steady = makeRain()
   Math.random = () => 0.98

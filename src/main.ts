@@ -74,6 +74,7 @@ function boot() {
     lock = false
   const titles: Record<string, string> = {
     settings: 'Settings',
+    tom: 'Tom · Pet buyer',
     shop: 'Upgrades Shop',
     pets: 'Pets Manager',
     index: 'Pet Index',
@@ -89,6 +90,42 @@ function boot() {
           g.seen.add(id)
   } catch {
     /* Session only */
+  }
+  function face(id: number, known = true) {
+    const name = catalog[id][0]
+    const frame = document.createElement('span')
+
+    frame.className = known ? 'face' : 'face mystery'
+    try {
+      const img = document.createElement('img')
+      img.alt = known ? name : ''
+      img.src = portrait(id)
+      frame.append(img)
+    } catch {
+      frame.textContent = known ? name[0] : ''
+    }
+    if (!known) frame.append('?')
+    return frame
+  }
+  const banner = el('hatch')
+  let bannerTime = 0
+  function showHatch(id: number, fresh: boolean) {
+    banner.replaceChildren(face(id))
+    if (fresh) {
+      const badge = document.createElement('strong')
+      badge.textContent = 'NEW'
+      banner.append(badge)
+    }
+    banner.append(catalog[id][0] + ' hatched!')
+    banner.hidden = false
+    bannerTime = 2.9
+    banner.animate(
+      [
+        { opacity: 0, transform: 'translateY(-12px)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      240,
+    )
   }
   let saved = g.seen.size
   function showRows() {
@@ -124,6 +161,44 @@ function boot() {
       item.append(info)
       rows.append(item)
       return item
+    }
+    if (tab === 'tom') {
+      const animal = g.held
+      if (animal && g.petEquipped) {
+        text(
+          'summary',
+          'I can offer you ' +
+            money(g.offer()) +
+            ' for your ' +
+            animal.model.name +
+            '. Interested?',
+        )
+        const item = row(
+          animal.model.name,
+          money(catalog[animal.id][1]) + '/s · ' + tiers[animal.id >> 1][0],
+        )
+        item.prepend(face(animal.id))
+        const sell = document.createElement('button')
+        sell.textContent = 'Sell this animal'
+        sell.onclick = () => {
+          if (!dialog.open || tab !== 'tom') return
+          sell.disabled = true
+          g.confirmSale(animal)
+          dialog.close()
+        }
+        item.append(sell)
+      } else
+        text(
+          'summary',
+          animal
+            ? 'Press 2 to hold your pet, then talk to me again.'
+            : 'Hi, I’m Tom! Pick up a pet with T and bring it here for an offer.',
+        )
+      const leave = document.createElement('button')
+      leave.textContent =
+        animal && g.petEquipped ? 'Keep my pet' : 'See you later'
+      leave.onclick = () => dialog.close()
+      rows.append(leave)
     }
     if (tab === 'settings') {
       text('summary', 'Music and egg alerts · Super Bomb warnings stay on')
@@ -224,18 +299,7 @@ function boot() {
             's',
           t[3],
         )
-        const frame = document.createElement('span')
-        const known = g.seen.has(id)
-        frame.className = known ? 'face' : 'face mystery'
-        try {
-          const img = document.createElement('img')
-          img.alt = known ? name : ''
-          img.src = portrait(id)
-          frame.append(img)
-        } catch {
-          frame.textContent = known ? name[0] : ''
-        }
-        if (!known) frame.append('?')
+        const frame = face(id, g.seen.has(id))
         item.firstElementChild?.replaceWith(frame)
         const rateTag = document.createElement('strong')
         rateTag.textContent = g.seen.has(id)
@@ -253,12 +317,13 @@ function boot() {
             t[0] + ' · ' + money(catalog[id][1]) + '/s',
             t[3],
           )
+        item.firstElementChild?.replaceWith(face(id))
         if (g.held === g.pets[i]) item.append('Carried · Paused')
       })
       if (g.pets.length)
         text(
           'summary',
-          'Face a nearby pet and press T to pick up or return it. 2 equips or stows your pet. Hold it at the stand and press E to sell for 30 seconds of income.',
+          'Face a nearby pet and press T to pick up or return it. 2 equips or stows your pet. Hold it at the stand and press E to talk to Tom.',
         )
     }
   }
@@ -307,7 +372,7 @@ function boot() {
         KeyM: 'settings',
         KeyB: 'bombs',
         KeyG: 'index',
-        KeyU: 'shop',
+        KeyC: 'shop',
         KeyF: 'pets',
       } as Record<string, string>
     )[e.code]
@@ -324,7 +389,7 @@ function boot() {
     }
     if (!controls.active) return
     if (e.code === 'KeyT') g.togglePet()
-    if (e.code === 'KeyE') g.interact()
+    if (e.code === 'KeyE' && g.interact() === 'tom') open('tom')
     if (e.code === 'KeyQ') g.dropEgg()
     if (e.code === 'Digit2' || e.code === 'Numpad2') g.togglePetSlot()
     if (e.code === 'Digit1' || e.code === 'Numpad1') g.toggleSpoon()
@@ -390,6 +455,11 @@ function boot() {
     if (!controls.active) return
     controls.move(dt, 4.5 + g.levels[1] * 0.65, walkable)
     const s = g.tick(dt)
+    if (s.hatch) showHatch(s.hatch.id, s.hatch.fresh)
+    else if (bannerTime > 0) {
+      bannerTime -= dt
+      if (bannerTime <= 0) banner.hidden = true
+    }
     camera.updateMatrixWorld()
     used = 0
     tag(0, 3.91, 0, 'CATCH ZONE', 'zone')
@@ -398,7 +468,7 @@ function boot() {
       buyer.x,
       2.73,
       buyer.z,
-      g.held ? 'PET BUYER · ' + money(g.offer()) : 'PET BUYER',
+      g.nearBuyer() ? 'Tom · E Talk' : 'Tom · Pet buyer',
       'zone',
     )
     nests.forEach(([x, z], i) => {

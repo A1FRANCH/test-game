@@ -359,6 +359,48 @@ header {
   border-radius: 32px;
   padding: 2px 7px;
 }
+#hatch {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0 auto;
+  width: max-content;
+  max-width: 96%;
+  background: #103934f5;
+  border: 2px solid #73dfbf;
+  padding: 6px 16px 6px 6px;
+  border-radius: 40px;
+  box-shadow: 0 6px 20px #05241e40;
+  font: 800 15px system-ui;
+  pointer-events: none;
+}
+#hatch strong {
+  background: #ffda73;
+  color: #143533;
+  border-radius: 12px;
+  padding: 3px 8px;
+  transform: rotate(-5deg);
+}
+.face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#rows > button {
+  margin-top: 14px;
+}
+#hud:has(#hatch:not([hidden])) #warning,
+#hud:has(#hatch:not([hidden])) #egg-alert:has(+ #warning[hidden]) {
+  top: max(21%, 150px);
+}
+@media (max-width: 800px) {
+  #hud:has(#hatch:not([hidden])) #warning,
+  #hud:has(#hatch:not([hidden])) #egg-alert:has(+ #warning[hidden]) {
+    top: 190px;
+  }
+}
 .face {
   position: relative;
   display: grid;
