@@ -1,26 +1,56 @@
-export const rules = {
-  capacity: 1,
-  spawnSeconds: 2.25,
-  speed: 4.5,
-  nestZ: -15,
-  reach: 3.4,
-  catchRadius: 0.76,
-  fieldWidth: 18,
-  shells: [0xffffff, 0x319afa, 0xb554ff],
-  animals: ['chick', 'duck', 'bunny'],
-} as const
-export const catalog = [
-  { kind: rules.animals[0], rarity: 'Common', color: rules.shells[0], rate: 1, chance: 65, hatchSeconds: 5 },
-  { kind: rules.animals[1], rarity: 'Rare', color: rules.shells[1], rate: 5, chance: 25, hatchSeconds: 10 },
-  { kind: rules.animals[2], rarity: 'Epic', color: rules.shells[2], rate: 15, chance: 10, hatchSeconds: 15 },
+export const tiers = [
+  ['Common', 45, 4, 0xffffff],
+  ['Uncommon', 27, 7, 0x54e88b],
+  ['Rare', 15, 12, 0x389bff],
+  ['Epic', 8, 18, 0xae48ff],
+  ['Legendary', 3.75, 25, 0xffb324],
+  ['Mythic', 1, 35, 0xff3571],
+  ['Godly', 0.25, 50, 0x52ffff],
 ] as const
-export type Breed = (typeof catalog)[number]
-export function rollEgg() {
-  let roll = Math.random() * 100
-  for (const breed of catalog) {
-    roll -= breed.chance
-    if (roll < 0) return breed
-  }
-  return catalog[0]
+export const catalog = [
+  ['Cube Chick', 2],
+  ['Field Sparrow', 3],
+  ['Pond Duck', 8],
+  ['Cotton Bunny', 10],
+  ['Frost Penguin', 25],
+  ['Forest Fox', 32],
+  ['Night Owl', 85],
+  ['Prism Chameleon', 110],
+  ['Solar Phoenix', 320],
+  ['Starlight Unicorn', 420],
+  ['Gold Dragon', 1400],
+  ['Shadow Panther', 1650],
+  ['Celestial Butterfly', 8500],
+  ['Silverback Gorilla', 15000],
+] as const
+export const upgrades = [
+  ['Pen Capacity', 1500, 4.5, 7, '+1 pet slot'],
+  ['Walk Speed', 250, 2.6, 8, '+0.65 m/s'],
+  ['Spoon Reach', 400, 2.8, 6, '+0.16 m catch radius'],
+  ['Hatch Speed', 600, 3, 6, '+25% base speed'],
+  ['Egg Luck', 1000, 3.5, 8, 'Better odds for rarer tiers'],
+  ['Extra Nests', 2000, 4, 3, '+1 parallel nest'],
+] as const
+export const nests = [
+  [-1.65, 5],
+  [1.65, 5],
+  [-4, 8],
+  [4, 8],
+] as const
+export const price = (i: number, l: number) =>
+  Math.round(upgrades[i][1] * upgrades[i][2] ** l)
+export const money = (n: number) => '$' + n.toLocaleString('en-US')
+export function odds(luck: number) {
+  const a = tiers.map((t, i) => t[1] * (1 + luck * 0.06) ** i)
+  const sum = a.reduce((x, y) => x + y, 0)
+  return a.map((x) => (100 * x) / sum)
 }
-export type Animal = (typeof rules.animals)[number]
+export function rollEgg(luck: number, random = Math.random) {
+  let r = random() * 100
+  const t = odds(luck).findIndex((w) => (r -= w) < 0)
+  const i = t < 0 ? 6 : t
+  return 2 * i + Number(random() >= (i === 6 ? 0.8 : 0.5))
+}
+export const dropKind = (random = Math.random) =>
+  random() < 0.22 ? (random() < 0.01 ? 'super' : 'bomb') : 'egg'
+export const velocity = { egg: -4.2, bomb: -5.8, super: -8.5 }

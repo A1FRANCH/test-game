@@ -27,45 +27,47 @@ THE SOFTWARE.
 -->
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Sky Egg Rescue</title>
+    <title>Catch Egg or Bomb</title>
   </head>
   <body>
-    <canvas tabindex="0" aria-label="First person egg meadow"></canvas>
-    <section id="hud" hidden>
-      <header><span id="score"></span><div id="wallet">
-        <button id="money" aria-expanded="false" aria-controls="earnings">Pet income · F</button>
-        <section id="earnings" hidden>
-          <h3>Pet earnings</h3>
-          <div id="rates"></div>
-          <div id="sum"></div>
-          <small>Click again or press F to close</small>
-        </section>
-      </div><span id="mode"></span></header>
-      <div id="timer" hidden></div>
-      <div id="dot"></div>
-      <div id="guide" aria-live="polite"></div>
-    </section>
+    <canvas tabindex="0" aria-label="First person meadow"></canvas>
     <main>
       <div>
-        <h1>Sky Egg<br /><em>Rescue</em></h1>
+        <strong>Sky Egg Rescue &nbsp; / &nbsp; TYCOON</strong>
+        <h1>Catch Egg<br /><em>or Bomb</em></h1>
         <p>
-          Catch falling eggs on your spoon. Bring them to the straw nest and
-          meet your hatchlings.
+          Catch falling eggs on your spoon. Dodge the red rings and bring your
+          find home to hatch.
         </p>
-        <button>Enter the meadow &nbsp; →</button>
-        <button id="index">Pet Index</button>
+        <button id="start">Enter the pen →</button>
+        <button data-tab="index">Pet Index · G</button>
         <aside>
-          <b>WASD</b> Walk &nbsp; <b>Move mouse or use arrows</b> Look<br /><b>E</b>
-          Place egg &nbsp; <b>Esc</b> Pause &nbsp; <b>I</b> Pet Index<br /><b>1</b> Toggle spoon &nbsp; <b>F</b> Pet income
+          WASD or arrows · Walk &nbsp; Space · Jump<br />Mouse · Look &nbsp; R ·
+          Cursor &nbsp; E · Place egg
         </aside>
       </div>
     </main>
-    <dialog aria-labelledby="bookTitle">
-      <form method="dialog"><button aria-label="Close pet index">×</button></form>
-      <h2 id="bookTitle">Pet Index</h2>
-      <div id="progress"></div>
-      <div id="pets"></div>
-      <small>Every pet earns coins while you play, including duplicates. Your collection lasts this session.</small>
+    <section id="hud" hidden>
+      <div id="labels"></div>
+      <header>
+        <button id="cash" data-tab="pets"></button><b id="count"></b
+        ><button data-tab="shop">Upgrades Shop · U</button
+        ><button data-tab="pets">Pets Manager · F</button
+        ><button data-tab="index">Pet Index · G</button>
+      </header>
+      <div id="warning" hidden role="alert">EVACUATE CATCH ZONE</div>
+      <div id="dot"></div>
+      <div id="guide"></div>
+      <footer>
+        <b id="spoon"></b><br /><span id="cursor"></span> &nbsp; E Place &nbsp;
+        Space Jump &nbsp; Esc Pause
+      </footer>
+    </section>
+    <dialog aria-labelledby="title">
+      <button id="close" aria-label="Close">×</button>
+      <h2 id="title"></h2>
+      <div id="summary"></div>
+      <div id="rows"></div>
     </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>

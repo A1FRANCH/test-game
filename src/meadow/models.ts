@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { rules, type Animal } from './config'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
 const materials = new Map<number, T.MeshStandardMaterial>()
 const sphere = new T.SphereGeometry(1, 20, 14),
@@ -17,7 +17,10 @@ export function shape(
 ) {
   if (typeof color === 'number') {
     if (!materials.has(color))
-      materials.set(color, new T.MeshStandardMaterial({ color }))
+      materials.set(
+        color,
+        new T.MeshStandardMaterial({ color, roughness: 0.43 }),
+      )
     color = materials.get(color)!
   }
   const m = new T.Mesh(geo, color)
@@ -48,7 +51,8 @@ export const box = (
   d: number,
 ) => shape(p, cube, c, x, y, z, w, h, d)
 
-const shell = sphere.clone()
+export const rounded = new RoundedBoxGeometry(1, 1, 1, 4, 0.22)
+const shell = new T.SphereGeometry(1, 14, 16)
 const vertices = shell.attributes.position
 for (let i = 0; i < vertices.count; i++) {
   const k = 1 - 0.16 * vertices.getY(i)
@@ -94,7 +98,9 @@ export function spoon(camera: T.Camera) {
     1.24,
     1,
   ).rotation.x = Math.PI / 2
-  const grip = shape(hand, cube, steel, 0.21, -0.034, 0.335, 0.049, 0.022, 0.46)
+  const handle = new T.CylinderGeometry(0.034, 0.019, 0.49, 18)
+  handle.rotateX(Math.PI / 2)
+  const grip = shape(hand, handle, steel, 0.21, -0.034, 0.335, 1, 0.52, 1)
   grip.rotation.set(0.15, 0.62, 0, 'YXZ')
   oval(hand, 0xd98f61, 0.335, -0.095, 0.5, 0.092, 0.102, 0.115)
   for (let i = 0; i < 4; i++)
@@ -112,95 +118,40 @@ export function spoon(camera: T.Camera) {
     0.38
   oval(hand, 0x28505a, 0.423, -0.189, 0.625, 0.117, 0.125, 0.22).rotation.x =
     0.55
-  const slot = egg(hand, rules.shells[0])
-  slot.scale.multiplyScalar(0.68)
+  const slot = egg(hand, 0xffffff)
+  slot.scale.multiplyScalar(0.62)
   slot.position.set(0, 0.115, 0)
   slot.visible = false
   hand.traverse((o) => (o.castShadow = false))
   return { hand, slot }
 }
-export function pet(scene: T.Scene, kind: Animal) {
-  const p = new T.Group()
-  scene.add(p)
-  const fur =
-    kind === 'bunny' ? 0xd4b4ff : kind === 'duck' ? 0x50c4f7 : 0xffcb36
-  const cream = 0xfff6df
-  const gold = 0xffaf29
-  const accent = kind === 'bunny' ? 0x8046df : kind === 'duck' ? 0x174ba3 : 0xef6234
-  // Contrasting bib, bright cheeks and a tiny scarf with a gold clasp.
-  oval(p, cream, 0, 0.29, 0.22, 0.244, 0.23, 0.165)
-  oval(p, accent, 0, 0.466, 0.03, 0.319, 0.085, 0.335)
-  oval(p, gold, 0, 0.45, 0.365, 0.055, 0.055, 0.026)
-  oval(p, accent, 0.16, 0.355, 0.326, 0.061, 0.14, 0.036).rotation.z = 0.45
-  for (const side of [-1, 1]) {
-    oval(p, 0xff8f92, side * 0.18, 0.602, 0.344, 0.057, 0.029, 0.027)
-    if (kind === 'bunny') {
-      oval(p, cream, side * 0.05, 0.55, 0.387, 0.066, 0.053, 0.042)
-      oval(p, cream, side * 0.252, 0.3, 0.21, 0.087, 0.12, 0.088)
-    }
-  }
-  if (kind === 'chick') {
-    // Three flame-shaped crest feathers.
-    for (const i of [-1, 0, 1]) {
-      oval(p, i ? gold : 0xff7330, i * 0.083, 0.936, 0.1, 0.055, i ? 0.105 : 0.15, 0.062).rotation.z = -i * 0.46
-    }
-  } else if (kind === 'duck') {
-    // Aviator goggles above the eyes.
-    oval(p, 0x263764, 0, 0.818, 0.11, 0.298, 0.054, 0.282)
-    for (const side of [-1, 1]) {
-      oval(p, gold, side * 0.115, 0.837, 0.327, 0.112, 0.1, 0.058)
-      oval(p, 0x153969, side * 0.115, 0.837, 0.359, 0.089, 0.078, 0.049)
-      oval(p, 0x74f7ff, side * 0.115 - 0.025, 0.86, 0.405, 0.034, 0.016, 0.009).rotation.z = 0.5
-    }
-  } else {
-    // A jewel crown framed by the long ears.
-    oval(p, cream, 0, 0.26, -0.335, 0.14, 0.14, 0.14)
-    oval(p, gold, 0, 0.887, 0.265, 0.184, 0.05, 0.107)
-    for (const i of [-1, 0, 1]) {
-      box(p, gold, i * 0.114, 0.935, 0.274, 0.084, 0.123, 0.066).rotation.z = -i * 0.4
-    }
-    box(p, 0x7c32e8, 0, 0.963, 0.318, 0.092, 0.092, 0.056).rotation.z = Math.PI / 4
-  }
-  oval(p, fur, 0, 0.31, 0, 0.32, 0.3, 0.36)
-  oval(p, fur, 0, 0.65, 0.115, 0.308, 0.29, 0.29)
-  for (const s of [-1, 1]) {
-    oval(p, 0x292230, s * 0.115, 0.674, 0.375, 0.043, 0.054, 0.038)
-    oval(p, 0xffffff, s * 0.115, 0.691, 0.41, 0.014, 0.015, 0.011)
-    oval(
-      p,
-      kind === 'bunny' ? fur : 0xf98726,
-      s * 0.14,
-      0.08,
-      0.12,
-      0.102,
-      0.069,
-      0.16,
-    )
-    if (kind === 'bunny') {
-      oval(p, fur, s * 0.127, 0.999, 0.108, 0.09, 0.251, 0.085).rotation.z =
-        -s * 0.16
-      oval(
-        p,
-        0xff9c9a,
-        s * 0.127,
-        1.025,
-        0.178,
-        0.046,
-        0.17,
-        0.026,
-      ).rotation.z = -s * 0.16
-    } else oval(p, fur, s * 0.292, 0.33, 0, 0.084, 0.16, 0.224)
-  }
-  oval(
-    p,
-    kind === 'bunny' ? 0xd67164 : 0xfa821e,
-    0,
-    0.573,
-    0.4,
-    kind === 'duck' ? 0.147 : 0.068,
-    0.046,
-    kind === 'bunny' ? 0.04 : 0.108,
-  )
-  p.scale.setScalar(1.18)
-  return p
+const body = new T.SphereGeometry(1, 16, 16),
+  cap = new T.CylinderGeometry(0.095, 0.115, 0.15, 16)
+const chrome = new T.MeshStandardMaterial({
+  color: 0xb6aa90,
+  metalness: 0.62,
+  roughness: 0.26,
+})
+const spark = new T.MeshBasicMaterial({ color: 0xffeb52 })
+const halos = [0xffb021, 0xff2214].map(
+  (color) =>
+    new T.MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+    }),
+)
+export function bomb(scene: T.Scene, big: boolean) {
+  const group = new T.Group()
+  scene.add(group)
+  shape(group, body, big ? 0xb81c10 : 0x242b38, 0, 0, 0, 0.34, 0.34, 0.34)
+  shape(group, cap, chrome, 0, 0.35, 0)
+  box(group, 0x70503b, 0.04, 0.49, 0, 0.04, 0.19, 0.04).rotation.z = -0.48
+  shape(group, body, spark, 0.09, 0.59, 0, 0.064, 0.064, 0.064)
+  const glow = shape(group, body, halos[Number(big)], 0.09, 0.59, 0)
+  glow.castShadow = false
+  if (big) group.scale.setScalar(1.8)
+  return { group, glow }
 }

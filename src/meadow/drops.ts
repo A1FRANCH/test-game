@@ -1,0 +1,119 @@
+import * as T from 'three'
+import { bomb, egg } from './models'
+import { dropKind, rollEgg, tiers, velocity } from './config'
+import { insideZone } from './world'
+const ring = new T.RingGeometry(0.89, 1, 48),
+  column = new T.CylinderGeometry(0.05, 0.13, 1, 12)
+const light = (color: number, opacity = 1) =>
+  new T.MeshBasicMaterial({
+    color,
+    transparent: true,
+    opacity,
+    depthWrite: false,
+    side: T.DoubleSide,
+  })
+const ready = light(0x00ffcd),
+  danger = light(0xff2712),
+  beam = light(0xffffff, 0.38),
+  red = light(0xff2600, 0.56)
+const marks = tiers.map((t) => light(t[3])),
+  blast = new T.SphereGeometry(1, 18, 12),
+  fire = light(0xff7024, 0.55)
+export function weather(
+  scene: T.Scene,
+  camera: T.Camera,
+  catchEgg: (id: number) => void,
+  hit: (big: boolean) => void,
+) {
+  const pos = camera.position
+  const flashes: { mesh: T.Mesh; age: number; radius: number }[] = []
+  const drops: ReturnType<typeof spawn>[] = []
+  let next = 0,
+    time = 0
+  function spawn(luck: number) {
+    const kind = dropKind(),
+      big = kind === 'super',
+      id = kind === 'egg' ? rollEgg(luck) : -1,
+      tier = Math.floor(id / 2)
+    const hazard = id < 0 ? bomb(scene, big) : null
+    const mesh = hazard?.group ?? egg(scene, tiers[tier][3])
+    if (id >= 0) mesh.scale.multiplyScalar(1.43)
+    const close = insideZone(pos.x, pos.z) && Math.random() < 0.68
+    const x = close
+      ? T.MathUtils.clamp(pos.x + Math.random() * 6 - 3, -8, 8)
+      : Math.random() * 16 - 8
+    const z = close
+      ? T.MathUtils.clamp(pos.z + Math.random() * 6 - 3, -15, -1)
+      : -1 - Math.random() * 14
+    mesh.position.set(x, big ? 34 : 12, z)
+    const mark = new T.Mesh(ring, id >= 0 ? marks[tier] : danger),
+      trail = new T.Mesh(column, id >= 0 ? beam : red)
+    mark.position.set(x, 0.092, z)
+    mark.rotation.x = -Math.PI / 2
+    scene.add(mark, trail)
+    return { kind, id, mesh, mark, trail, glow: hazard?.glow } as const
+  }
+  return (
+    dt: number,
+    luck: number,
+    tip: T.Vector3,
+    canCatch: boolean,
+    radius: number,
+  ) => {
+    time += dt
+    next -= dt
+    if (next <= 0) {
+      drops.push(spawn(luck))
+      next = 0.5
+    }
+    for (let i = flashes.length - 1; i >= 0; i--) {
+      const f = flashes[i]
+      f.age += dt
+      f.mesh.scale.setScalar(
+        f.radius * Math.sin(Math.PI * Math.min(1, f.age / 0.35)),
+      )
+      if (f.age >= 0.35) {
+        scene.remove(f.mesh)
+        flashes.splice(i, 1)
+      }
+    }
+    for (let i = drops.length - 1; i >= 0; i--) {
+      const { kind, id, mesh, mark, trail, glow } = drops[i],
+        p = mesh.position,
+        prev = p.y,
+        big = kind === 'super'
+      p.y += velocity[kind] * dt
+      mesh.rotation.z = 0.15 * Math.sin(time * 3 + i)
+      glow?.scale.setScalar(0.16 + 0.06 * Math.sin(32 * time))
+      trail.position.set(p.x, p.y + 3, p.z)
+      trail.scale.y = 6
+      const zone = insideZone(pos.x, pos.z)
+      if (kind === 'egg') {
+        const aligned =
+          zone && canCatch && Math.hypot(p.x - tip.x, p.z - tip.z) < radius
+        mark.material = aligned ? ready : marks[Math.floor(id / 2)]
+        mark.scale.setScalar(radius)
+        if (aligned && prev >= tip.y - 0.16 && p.y <= tip.y + 0.22) {
+          catchEgg(id)
+          canCatch = false
+        } else if (p.y > 0.25) continue
+      } else {
+        const range = Math.hypot(pos.x - p.x, pos.z - p.z)
+        mark.scale.setScalar((big ? 3 : 2) * (1 + 0.05 * Math.sin(time * 12)))
+        if (p.y > 0.32 && !(zone && range < 0.78 && p.y <= pos.y + 0.28))
+          continue
+        const flash = new T.Mesh(blast, fire)
+        flash.position.copy(p)
+        scene.add(flash)
+        flashes.push({ mesh: flash, age: 0, radius: big ? 5 : 2 })
+        if (zone && (big || range < 2)) {
+          hit(big)
+          canCatch = false
+        }
+      }
+      scene.remove(mesh, mark, trail)
+      drops.splice(i, 1)
+    }
+    return drops.some((d) => d.kind === 'super')
+  }
+}

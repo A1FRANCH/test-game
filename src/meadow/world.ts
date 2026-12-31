@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { box, oval, shape } from './models'
-import { rules } from './config'
+import { nests } from './config'
 
 export function meadow(scene: T.Scene) {
   scene.background = new T.Color(0x85cef1)
@@ -27,7 +27,7 @@ export function meadow(scene: T.Scene) {
       x = Math.cos(a),
       z = Math.sin(a)
     oval(scene, 0x5b9569, x * 48, -3, z * 48, 15, 7 + rand() * 11, 16)
-    const r = 22 + rand() * 11,
+    const r = 26 + rand() * 11,
       h = 3 + rand() * 3
     box(scene, 0x774d30, x * r, h * 0.32, z * r, 0.55, h * 0.64, 0.55)
     for (let j = 0; j < 3; j++)
@@ -63,6 +63,12 @@ export function meadow(scene: T.Scene) {
   for (let i = 0; i < grass.count; i++) {
     const h = 0.045 + rand() * 0.15
     blade.position.set(rand() * 38 - 19, h * 0.4, rand() * 38 - 23)
+    if (
+      blade.position.z < 2 &&
+      blade.position.z > -17 &&
+      Math.abs(blade.position.x) < 10
+    )
+      blade.position.y = -1
     blade.rotation.z = rand() - 0.5
     blade.scale.set(1, h, 1)
     blade.updateMatrix()
@@ -75,7 +81,7 @@ export function meadow(scene: T.Scene) {
   scene.add(grass)
   // Red timber barn east of the gate
   const barn = new T.Group()
-  barn.position.set(11, 0, -16)
+  barn.position.set(15, 0, -12)
   barn.rotation.y = -0.32
   scene.add(barn)
   box(barn, 0xb23d2c, 0, 2, 0, 7, 4, 7)
@@ -91,36 +97,69 @@ export function meadow(scene: T.Scene) {
   box(barn, 0x72281c, 0, 1.5, 3.51, 3, 3, 0.09)
   box(barn, 0xffedc6, 0, 3.12, 3.61, 3.25, 0.17, 0.15)
   box(barn, 0x392d33, 0, 4.74, 3.5, 1, 1, 0.14)
-  const nz = rules.nestZ
-  function fence(x: number, z: number, length: number, angle = 0) {
+  const ink = 0x28313b
+  function fence(x: number, z: number, len: number, angle = 0) {
     const f = new T.Group()
     scene.add(f)
     f.position.set(x, 0, z)
     f.rotation.y = angle
-    const n = Math.ceil(length / 2)
-    for (let i = 0; i <= n; i++)
-      box(f, 0x885332, (length * i) / n, 0.62, 0, 0.19, 1.24, 0.19)
-    for (const y of [0.42, 0.96])
-      box(f, 0xc3884f, length / 2, y, 0, length, 0.15, 0.12)
+    for (let i = 0; i <= len; i += 2) {
+      box(f, 0x935231, i, 1.13, 0, 0.23, 2.26, 0.23)
+      box(f, 0xe09f63, i, 2.27, 0, 0.29, 0.12, 0.29)
+    }
+    for (const y of [0.4, 1.09, 1.82])
+      box(f, 0xd89251, len / 2, y, 0, len, 0.22, 0.13)
   }
-  fence(-5, nz - 5, 10)
-  for (const x of [-5, 5]) fence(x, nz + 5, 10, Math.PI / 2)
-  fence(-5, nz + 5, 3)
-  fence(2, nz + 5, 3)
-  oval(scene, 0xb07b35, 0, 0.09, nz, 0.56, 0.11, 0.56)
-  const twig = new T.TorusGeometry(0.49, 0.052, 6, 56)
-  for (let i = 0; i < 12; i++) {
-    const r = 0.94 + rand() * 0.14
-    shape(
-      scene,
-      twig,
-      [0xe7ab49, 0xa16732, 0xe1bd69][i % 3],
-      0,
-      0.12 + i * 0.012,
-      nz,
-      r,
-      r,
-      1,
-    ).rotation.set(1.51 + rand() * 0.13, rand() * 0.12, 0)
+  fence(-6, 12, 12)
+  fence(-6, 2, 4)
+  fence(2, 2, 4)
+  for (const x of [-6, 6]) fence(x, 12, 10, Math.PI / 2)
+  box(scene, 0xe7c483, 0, 0, 1, 4, 0.045, 2.3)
+  box(scene, 0xffc634, 0, 0, -8, 18, 0.08, 16)
+  for (const s of [-1, 1]) {
+    box(scene, ink, s * 2, 2.05, 0, 0.45, 4.1, 0.58)
+    box(scene, 0xffaf15, s * 2, 2, 0, 0.28, 4, 0.62)
+    box(scene, ink, s * 2, 0.44, 0, 0.68, 0.88, 0.76)
+    for (let i = 0; i < 16; i++)
+      box(scene, ink, s * 8.72, 0.05, -15.5 + i, 0.58, 0.03, 0.46).rotation.y =
+        0.38
+    for (let i = 0; i < 18; i++)
+      if (s < 0 || Math.abs(i - 8.5) > 2)
+        box(
+          scene,
+          ink,
+          i - 8.5,
+          0.05,
+          -8 + s * 7.72,
+          0.46,
+          0.03,
+          0.58,
+        ).rotation.y = 0.38
   }
+  box(scene, ink, 0, 4.05, 0, 5.2, 0.85, 0.72)
+  for (const y of [3.65, 4.45]) box(scene, 0xffb825, 0, y, 0, 5.3, 0.1, 0.8)
+  const twig = new T.TorusGeometry(0.51, 0.065, 8, 44)
+  for (const [x, z] of nests) {
+    oval(scene, 0xad7035, x, 0.09, z, 0.58, 0.12, 0.58)
+    for (let j = 0; j < 7; j++)
+      shape(
+        scene,
+        twig,
+        j % 2 ? 0xa26130 : 0xebb44e,
+        x,
+        0.13 + j * 0.025,
+        z,
+      ).rotation.x = 1.57 + rand() * 0.09
+  }
+}
+export const insideZone = (x: number, z: number) =>
+  Math.abs(x) <= 9 && z <= 0 && z >= -16
+export function walkable(x: number, z: number) {
+  if (z < -15.7 || z > 11.56) return false
+  if (z < -0.75) return Math.abs(x) < 8.72
+  if (z < 2.48) return Math.abs(x) < 1.43
+  return (
+    Math.abs(x) < 5.56 &&
+    nests.every(([a, b]) => Math.hypot(a - x, b - z) > 0.76)
+  )
 }

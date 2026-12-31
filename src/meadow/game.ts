@@ -1,193 +1,215 @@
 import * as T from 'three'
-import { rules, rollEgg, type Breed } from './config'
-import { egg, pet, spoon } from './models'
-import { meadow } from './world'
-
-export type GameSound = 'catch' | 'hatch' | Breed['kind']
-
+import { tiers, catalog, nests, upgrades, price } from './config'
+import { egg, spoon } from './models'
+import { pet } from './pets'
+import { weather } from './drops'
+import { meadow, insideZone } from './world'
+export type GameSound = 'catch' | 'hatch' | 'chick' | 'duck' | 'bunny' | 'blast'
 export function game(
   scene: T.Scene,
   camera: T.PerspectiveCamera,
-  playSound?: (event: GameSound) => void,
+  sound: (s: GameSound) => void,
 ) {
   meadow(scene)
-  camera.position.set(0, 1.68, 5)
-  camera.rotation.set(-0.09, 0, 0, 'YXZ')
-  const { hand, slot } = spoon(camera)
-  let carried: Breed | undefined
-  const owned = new Map<Breed, number>()
-  let coins = 0, income = 0
-  const ring = new T.RingGeometry(0.67, 0.74, 48)
-  const gold = new T.MeshBasicMaterial({ color: 0xffdf68, side: T.DoubleSide })
-  const mint = new T.MeshBasicMaterial({ color: 0x6cffe2, side: T.DoubleSide })
-  const tip = new T.Vector3()
-  const nz = rules.nestZ
-  let elapsed = 0,
-    next = rules.spawnSeconds,
-    total = 0,
+  const pos = camera.position
+  pos.set(0, 1.68, 10.5)
+  camera.rotation.set(-0.15, 0, 0, 'YXZ')
+  const { hand, slot } = spoon(camera),
+    tip = new T.Vector3()
+  hand.traverse((o) => o.layers.set(1))
+  scene.traverse((o) => {
+    if (o instanceof T.Light) o.layers.enable(1)
+  })
+  const levels = upgrades.map(() => 0),
+    seen = new Set<number>()
+  const pets: ReturnType<typeof pet>[] = []
+  type Job = { id: number; mesh: ReturnType<typeof egg>; remaining: number }
+  const jobs: (Job | null)[] = nests.map(() => null)
+  let cash = 0,
+    carried = -1,
+    elapsed = 0,
+    payClock = 0,
+    nextCall = 4,
+    call = 0,
     notice = '',
     until = 0
-  const pets: { model: T.Group; breed: Breed }[] = []
-  let nextCall = 0, payClock = 0, caller = 0
-  function toggleSpoon() {
-    hand.visible = !hand.visible
-    say(hand.visible ? 'Spoon equipped' : 'Spoon stowed · Press 1 to equip')
-  }
-  const nest: { breed: Breed; mesh: T.Mesh; time: number }[] = []
-  const drops: {
-    mesh: ReturnType<typeof egg>
-    mark: T.Mesh
-    breed: Breed
-    velocity: number
-  }[] = []
-  const near = () =>
-    Math.hypot(camera.position.x, camera.position.z - nz) < rules.reach
-  function say(s: string) {
-    notice = s
+  const capacity = () => 5 + levels[0],
+    income = () => pets.reduce((sum, p) => sum + catalog[p.id][1], 0)
+  const hatchSpeed = () => 1 + levels[3] * 0.25
+  const reserved = () => jobs.filter(Boolean).length
+  function say(text: string) {
+    notice = text
     until = elapsed + 2
   }
-  function spawn(x: number, z: number, y: number) {
-    const breed = rollEgg()
-    const mesh = egg(scene, breed.color)
-    mesh.position.set(x, y, z)
-    const mark = new T.Mesh(ring, gold)
-    mark.rotation.x = -Math.PI / 2
-    mark.position.set(x, 0.035, z)
-    scene.add(mark)
-    drops.push({ breed, mesh, mark, velocity: 0.55 })
+  function buy(i: number) {
+    if (!upgrades[i] || levels[i] >= upgrades[i][3]) return false
+    const cost = price(i, levels[i])
+    if (cash < cost) return false
+    cash -= cost
+    levels[i]++
+    return true
   }
-  spawn(0.04, 4, 3.5)
-  spawn(2, -2, 4.2)
-  spawn(-3, -4, 3)
-  function interact() {
-    if (!hand.visible) return say('Press 1 to equip your spoon')
-    if (!carried) return say('Catch an egg on your spoon first')
-    if (!near()) return say('Walk closer to the straw nest')
-    if (nest.length) return say('Nest busy · Keep your egg until the hatch')
-    const mesh = egg(scene, carried.color)
-    mesh.position.set(0, 0.43, nz)
-    nest.push({ breed: carried, mesh, time: 0 })
-    carried = undefined
+  function add(id: number, x: number, z: number) {
+    const p = pet(scene, id)
+    p.model.position.set(x, 0, z)
+    p.animate(0)
+    pets.push(p)
+    seen.add(id)
+  }
+  add(0, 1.2, 7.2)
+  function release(i: number) {
+    if (pets[i]) scene.remove(pets.splice(i, 1)[0].model)
+  }
+  function caught(id: number) {
+    carried = id
+    slot.visible = true
+    const tier = tiers[id >> 1]
+    slot.material = eggMaterial[id >> 1]
+    sound('catch')
+    say(tier[0] + ' egg · Return through the arch')
+  }
+  const eggMaterial = tiers.map(
+    (t) => new T.MeshStandardMaterial({ color: t[3], roughness: 0.29 }),
+  )
+  function hit(big: boolean) {
+    sound('blast')
+    carried = -1
     slot.visible = false
-    say('Egg nestled · Watch it hatch!')
+    if (big) {
+      cash = 0
+      payClock = 0
+      const best = pets.reduce(
+        (a, p, i) => (catalog[p.id][1] > catalog[pets[a].id][1] ? i : a),
+        0,
+      )
+      const lost = pets[best]?.model.name
+      release(best)
+      say('Super Bomb · Cash reset' + (lost ? ' · Lost ' + lost : ''))
+    } else say('Bomb hit · Back to the gate')
+    pos.set(0, 1.68, 1.3)
+  }
+  const fall = weather(scene, camera, caught, hit)
+  function nearest() {
+    let found = -1,
+      min = 2.75
+    nests.forEach(([x, z], i) => {
+      const d = Math.hypot(pos.x - x, pos.z - z)
+      if (i <= levels[5] && !jobs[i] && d < min) {
+        found = i
+        min = d
+      }
+    })
+    return found
+  }
+  function interact() {
+    if (!hand.visible) return say('Press 1 to equip the spoon')
+    if (carried < 0) return say('Catch an egg first')
+    if (pets.length + reserved() >= capacity())
+      return say('Pen full · Upgrade or release a pet')
+    const i = nearest()
+    if (i < 0) return say('Move closer to an empty, unlocked nest')
+    const [x, z] = nests[i],
+      tier = tiers[carried >> 1],
+      mesh = egg(scene, tier[3])
+    mesh.position.set(x, 0.44, z)
+    jobs[i] = { id: carried, mesh, remaining: tier[2] }
+    carried = -1
+    slot.visible = false
+    say('Egg nestled · You can catch another')
   }
   function tick(dt: number) {
     elapsed += dt
-    // Credit the balance and trigger the visual payout on the same tick.
-    let payout = 0
-    if (income) {
-      payClock += dt
-      if (payClock >= 1 - 1e-9) {
-        payClock = Math.max(0, payClock - 1)
-        payout = income
-        coins += payout
-      }
+    payClock += dt
+    const paid = payClock >= 1 - 1e-9
+    if (paid) {
+      payClock = Math.max(0, payClock - 1)
+      cash += income()
     }
-    const pos = camera.position
-    pos.x = T.MathUtils.clamp(pos.x, -18, 18)
-    pos.z = T.MathUtils.clamp(pos.z, -21, 15)
     hand.getWorldPosition(tip)
-    if (elapsed >= next) {
-      const a = Math.random() * Math.PI * 2
-      const x = T.MathUtils.clamp(
-        pos.x + Math.sin(a) * 3,
-        -rules.fieldWidth / 2,
-        rules.fieldWidth / 2,
-      )
-      const z = T.MathUtils.clamp(pos.z + Math.cos(a) * 3, -8, 11)
-      spawn(x, z, 7)
-      next = elapsed + rules.spawnSeconds
-    }
-    for (let i = drops.length - 1; i >= 0; i--) {
-      const { mesh, mark, breed } = drops[i]
-      const p = mesh.position
-      const aligned = hand.visible && !carried && Math.hypot(p.x - tip.x, p.z - tip.z) < rules.catchRadius
-      mark.material = aligned ? mint : gold
-      const prev = p.y
-      drops[i].velocity += 0.72 * dt
-      p.y -= drops[i].velocity * dt
-      mesh.rotation.z = 0.15 * Math.sin(elapsed * 3 + i)
-      if (
-        aligned &&
-        prev >= tip.y - 0.16 &&
-        p.y <= tip.y + 0.24
-      ) {
-        slot.material = mesh.material
-        slot.visible = true
-        carried = breed
-        playSound?.('catch')
-        say(breed.rarity + ' egg caught • Take it to the nest')
-      } else if (p.y > 0.18) continue
-      scene.remove(mesh, mark)
-      drops.splice(i, 1)
-    }
-    for (let i = nest.length - 1; i >= 0; i--) {
-      const item = nest[i]
-      item.time += dt
-      const duration = item.breed.hatchSeconds
-      item.mesh.rotation.z =
-        Math.sin(21 * elapsed) * 0.22 * (item.time / duration) ** 4
-      if (item.time + 1e-9 < duration) continue
-      scene.remove(item.mesh)
-      nest.splice(i, 1)
-      const { kind, rate, rarity } = item.breed
-      owned.set(item.breed, (owned.get(item.breed) ?? 0) + 1)
-      if (!income) {
-        nextCall = elapsed + 2.5
-      }
-      income += rate
-      playSound?.('hatch')
-      const friend = pet(scene, kind)
-      friend.position.copy(item.mesh.position)
-      pets.push({ model: friend, breed: item.breed })
-      if (pets.length > 12) scene.remove(pets.shift()!.model)
-      total++
-      say(rarity + ' ' + kind + ' hatched!  +' + rate + ' coins/s')
-    }
-    if (pets.length && elapsed >= nextCall) {
-      const local = pets.filter(({ model }) => model.position.distanceTo(pos) < 8)
-      if (local.length) {
-        playSound?.(local[caller++ % local.length].breed.kind)
-        nextCall = elapsed + 3.8 + Math.random() * 1.4
-      } else nextCall = elapsed + 0.5
-    }
-    pets.forEach(({ model: p }, i) => {
-      const a = i * 2.4 + elapsed * 0.13,
-        r = 2.25 + (i % 3) * 0.68
-      const t = 1 - Math.exp(-dt * 2)
-      p.position.x += (Math.sin(a) * r - p.position.x) * t
-      p.position.z += (nz + Math.cos(a) * r - p.position.z) * t
-      p.position.y = 0.04 * Math.abs(Math.sin(elapsed * 5 + i))
-      p.rotation.y = Math.atan2(pos.x - p.position.x, pos.z - p.position.z)
+    const warning = fall(
+      dt,
+      levels[4],
+      tip,
+      hand.visible && carried < 0,
+      0.82 + levels[2] * 0.16,
+    )
+    jobs.forEach((job, i) => {
+      if (!job) return
+      job.remaining -= dt * hatchSpeed()
+      job.mesh.rotation.z =
+        Math.sin(21 * elapsed) *
+        0.23 *
+        (1 - job.remaining / tiers[job.id >> 1][2]) ** 4
+      if (job.remaining > 1e-8) return
+      scene.remove(job.mesh)
+      jobs[i] = null
+      add(job.id, nests[i][0], nests[i][1])
+      sound('hatch')
+      say(catalog[job.id][0] + ' hatched!')
     })
-    const target = carried ? nz : 0
-    const angle = Math.atan2(-pos.x, pos.z - target) + camera.rotation.y
+    pets.forEach((p, i) => {
+      const a = 1.1 + elapsed * 0.22 + i * 2.4,
+        r = 1.35 + (i % 3) * 0.88,
+        v = p.model.position,
+        k = 1 - Math.exp(-dt * 2)
+      v.x += (Math.sin(a) * r - v.x) * k
+      v.z += (7.4 + Math.cos(a) * r * 0.83 - v.z) * k
+      p.model.rotation.y = Math.atan2(pos.x - v.x, pos.z - v.z)
+      p.animate(elapsed + i)
+    })
+    if (elapsed >= nextCall && pets.length) {
+      const p = pets[call++ % pets.length]
+      if (p.model.position.distanceTo(pos) < 8)
+        sound(
+          p.id === 2
+            ? 'duck'
+            : [0, 1, 4, 6, 8].includes(p.id)
+              ? 'chick'
+              : 'bunny',
+        )
+      nextCall = elapsed + 4.6
+    }
+    const zone = insideZone(pos.x, pos.z)
+    const angle =
+      Math.atan2(-pos.x, pos.z - (carried < 0 ? -2 : 3)) + camera.rotation.y
     const arrow = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][
       ((Math.round((angle * 4) / Math.PI) % 8) + 8) % 8
     ]
-    const distance = Math.round(Math.hypot(pos.x, pos.z - target))
-    const current = nest[0]
-    const timer = current ? current.breed.rarity + ' egg · Hatching in ' +
-      Math.ceil(current.breed.hatchSeconds - current.time - 1e-9) + 's' : ''
-    const guide = carried
-      ? near()
-        ? current ? 'Nest busy · Wait for the hatch' : 'Press E to place egg'
-        : arrow + '  Nest · ' + distance + ' m'
-      : near() && current
-        ? 'Watch the nest or catch your next egg'
-        : pos.z < -8 || Math.abs(pos.x) > 10
-          ? arrow + '  Meadow · ' + distance + ' m'
-          : 'Line up the spoon with a gold ring'
-    return {
-      equipped: hand.visible,
-      count: carried ? 1 : 0,
-      timer,
-      payout,
-      total,
-      coins: Math.floor(coins),
-      income,
-      guide: elapsed < until ? notice : hand.visible ? guide : 'Press 1 to equip your spoon',
-    }
+    const guide = !hand.visible
+      ? '1 · Equip spoon'
+      : carried >= 0
+        ? nearest() >= 0
+          ? 'E · Place egg'
+          : arrow + '  Return to an open nest'
+        : zone
+          ? 'Line up the spoon · Avoid red rings'
+          : arrow + '  Walk through the Catch Zone arch'
+    return { warning, paid, guide: elapsed < until ? notice : guide }
   }
-  return { tick, interact, owned, pets, toggleSpoon }
+  return {
+    tick,
+    buy,
+    release,
+    interact,
+    capacity,
+    income,
+    hatchSpeed,
+    reserved,
+    levels,
+    seen,
+    pets,
+    jobs,
+    toggleSpoon() {
+      hand.visible = !hand.visible
+    },
+    get cash() {
+      return cash
+    },
+    get carried() {
+      return carried
+    },
+    get equipped() {
+      return hand.visible
+    },
+  }
 }

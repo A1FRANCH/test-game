@@ -1,0 +1,141 @@
+import assert from 'node:assert/strict'
+import { createServer } from 'vite'
+import { Scene, PerspectiveCamera } from 'three'
+const server = await createServer({
+  configFile: false,
+  server: { middlewareMode: true, hmr: false, watch: null },
+  optimizeDeps: { noDiscovery: true },
+})
+const load = (name) => server.ssrLoadModule('/src/meadow/' + name + '.ts')
+const random = Math.random
+try {
+  const { game } = await load('game'),
+    { pet } = await load('pets'),
+    { walkable } = await load('world')
+  const { catalog, tiers, rollEgg, price, odds, dropKind, velocity, upgrades } =
+    await load('config')
+  assert.deepEqual(odds(0), [45, 27, 15, 8, 3.75, 1, 0.25])
+  assert(odds(8)[6] > odds(0)[6])
+  assert.deepEqual(velocity, { egg: -4.2, bomb: -5.8, super: -8.5 })
+  assert.equal(
+    dropKind(() => 0.22),
+    'egg',
+  )
+  assert.equal(
+    dropKind(() => 0.01),
+    'bomb',
+  )
+  assert.equal(
+    dropKind(() => 0.009),
+    'super',
+  )
+  for (let i = 0; i < 14; i++) {
+    const tier = i >> 1,
+      sequence = [
+        (odds(0)
+          .slice(0, tier)
+          .reduce((a, b) => a + b, 0) +
+          0.001) /
+          100,
+        i % 2 ? (tier === 6 ? 0.8 : 0.5) : 0.49,
+      ]
+    assert.equal(
+      rollEgg(0, () => sequence.shift()),
+      i,
+    )
+    const p = pet(new Scene(), i)
+    p.animate(1)
+    assert(p.model.children.length > 3)
+    assert.equal(p.model.name, catalog[i][0])
+    if (i === 10) assert.equal(p.model.position.y, 2.65)
+  }
+  assert.deepEqual(
+    tiers.map((t) => t[2]),
+    [4, 7, 12, 18, 25, 35, 50],
+  )
+  assert.deepEqual(
+    upgrades.map((u) => u[3]),
+    [7, 8, 6, 6, 8, 3],
+  )
+  assert.equal(price(0, 1), 6750)
+  assert(walkable(0, 2))
+  assert(!walkable(4, 2))
+  assert(!walkable(6, 8))
+  assert(!walkable(1.65, 5))
+  console.log('PASS 14 species, odds, limits, boundaries and models')
+  const scene = new Scene(),
+    cam = new PerspectiveCamera()
+  scene.add(cam)
+  const events = []
+  const g = game(scene, cam, (e) => events.push(e))
+  assert.equal(g.income(), 2)
+  assert.equal(g.capacity(), 5)
+  assert(!g.buy(1))
+  assert.equal(g.cash, 0)
+  Math.random = () => 0.4
+  for (let j = 0; j < 1600; j++) g.tick(1)
+  assert.equal(g.cash, 3200)
+  assert(g.buy(5))
+  assert(g.buy(3))
+  assert(g.buy(1))
+  assert.equal(g.cash, 350)
+  assert.equal(g.hatchSpeed(), 1.25)
+  const frames = (n) => {
+    let s
+    for (let j = 0; j < n; j++) s = g.tick(0.05)
+    return s
+  }
+  function catchOne() {
+    cam.position.set(0, 1.68, -6)
+    for (let j = 0; j < 65 && g.carried < 0; j++) g.tick(0.05)
+    assert.equal(g.carried, 0)
+  }
+  function place(x) {
+    cam.position.set(x, 1.68, 6.1)
+    g.interact()
+  }
+  catchOne()
+  place(-1.65)
+  assert.equal(g.reserved(), 1)
+  catchOne()
+  place(1.65)
+  assert.equal(g.reserved(), 2)
+  frames(65)
+  assert.equal(g.pets.length, 3)
+  assert.equal(g.income(), 6)
+  catchOne()
+  place(-1.65)
+  catchOne()
+  place(1.65)
+  frames(65)
+  assert.equal(g.pets.length, 5)
+  catchOne()
+  place(-1.65)
+  assert.equal(g.reserved(), 0)
+  assert.equal(g.carried, 0)
+  for (let j = 0; j < 200; j++) g.tick(1)
+  assert(g.buy(0))
+  assert.equal(g.capacity(), 6)
+  place(-1.65)
+  frames(65)
+  assert.equal(g.pets.length, 6)
+  console.log(
+    'PASS purchases, simultaneous nests, slot reservations and five-pet limit',
+  )
+  // A higher earner must be removed even when it isn't first in the pen.
+  g.pets[3].id = 13
+  Math.random = () => 0.0001
+  cam.position.set(0, 1.68, -6)
+  assert(g.tick(0.05).warning || frames(12).warning)
+  frames(81)
+  assert.equal(g.pets.length, 5)
+  assert(g.cash < 12)
+  assert(!g.pets.some((p) => p.id === 13))
+  assert(events.includes('blast'))
+  assert(events.includes('hatch'))
+  assert(!events.includes('cash'))
+  console.log('PASS evacuation, loss, cash reset and sound events')
+} finally {
+  Math.random = random
+  await server.close()
+}
