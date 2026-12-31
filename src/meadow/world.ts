@@ -204,10 +204,73 @@ export function meadow(scene: T.Scene) {
   }
 }
 export const buyer = { x: 4.15, z: 3.66 }
+const standAngle = -0.67
+function clearOfStand(x: number, z: number) {
+  const dx = x - buyer.x,
+    dz = z - buyer.z,
+    c = Math.cos(standAngle),
+    s = Math.sin(standAngle)
+  return (
+    Math.abs(dx * c - dz * s) > 1.23 || Math.abs(dx * s + dz * c - 0.21) > 0.99
+  )
+}
 export function trader(scene: T.Scene) {
   const g = new T.Group()
   g.position.set(buyer.x, 0, buyer.z)
-  g.rotation.y = -0.67
+  g.rotation.y = standAngle
+  g.name = 'Pet stand'
+  const wood = 0x834326,
+    honey = 0xe59d52,
+    green = 0x087567,
+    ivory = 0xffebbb
+  for (const side of [-1, 1]) {
+    box(g, wood, side * 0.89, 1.23, 0.42, 0.105, 2.46, 0.105)
+    box(g, honey, side * 0.89, 1.99, 0.42, 0.157, 0.107, 0.157)
+  }
+  for (let i = -4; i <= 4; i++) {
+    const stripe = i % 2 ? ivory : green
+    box(g, stripe, i * 0.25, 2.396, 0.17, 0.251, 0.097, 1.63).rotation.x = 0.16
+    box(g, stripe, i * 0.25, 2.19, 0.963, 0.25, 0.17, 0.071)
+    oval(g, stripe, i * 0.25, 2.11, 0.963, 0.125, 0.089, 0.036)
+    box(
+      g,
+      i % 2 ? 0xb56837 : 0xc98045,
+      i * 0.21,
+      0.465,
+      0.604,
+      0.205,
+      0.89,
+      0.35,
+    )
+  }
+  box(g, wood, 0, 0.102, 0.635, 1.99, 0.147, 0.427)
+  box(g, honey, 0, 0.954, 0.57, 2.09, 0.13, 0.672)
+  box(g, wood, 0, 0.862, 0.59, 2, 0.068, 0.56)
+  box(g, green, 0, 0.521, 0.812, 0.91, 0.55, 0.064)
+  oval(g, ivory, 0, 0.468, 0.86, 0.144, 0.1, 0.024)
+  for (let j = -1; j <= 1; j++)
+    oval(
+      g,
+      ivory,
+      j * 0.133,
+      0.633 - Math.abs(j) * 0.045,
+      0.86,
+      0.052,
+      0.064,
+      0.024,
+    )
+  for (let i = 0; i < 3; i++)
+    for (let j = 0; j <= i; j++)
+      oval(
+        g,
+        0xffbf29,
+        0.42 + 0.129 * i,
+        1.038 + j * 0.039,
+        0.59,
+        0.074,
+        0.023,
+        0.074,
+      )
   scene.add(g)
   const skin = 0xc88353,
     navy = 0x203356
@@ -237,7 +300,7 @@ export function walkable(x: number, z: number) {
   if (z < 2.48) return Math.abs(x) < 1.43
   return (
     Math.abs(x) < 5.56 &&
-    Math.hypot(x - buyer.x, z - buyer.z) > 0.59 &&
+    clearOfStand(x, z) &&
     nests.every(([a, b]) => Math.hypot(a - x, b - z) > 0.76)
   )
 }

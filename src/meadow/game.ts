@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { tiers, catalog, nests, upgrades, price } from './config'
-import { egg, spoon, rainbow } from './models'
+import { egg, spoon, rainbow, oval } from './models'
 import { pet } from './pets'
 import { crackEffect } from './crack'
 import { weather } from './drops'
@@ -50,7 +50,76 @@ export function game(
   const offer = () => (held ? catalog[held.id][1] * 30 : 0)
   const passenger = new T.Group()
   camera.add(passenger)
-  passenger.position.set(-0.29, -0.39, -0.94)
+  passenger.position.set(0, -0.418, -0.95)
+  passenger.visible = false
+  const grip = new T.Group()
+  passenger.add(grip)
+  for (const side of [-1, 1]) {
+    const palm = new T.Group()
+    palm.name = side < 0 ? 'Left hand' : 'Right hand'
+    palm.position.x = side * 0.106
+    passenger.add(palm)
+    const skin = 0xe4a475
+    const sleeve = oval(
+      palm,
+      0x16695d,
+      side * 0.127,
+      -0.126,
+      0.203,
+      0.087,
+      0.082,
+      0.27,
+    )
+    sleeve.quaternion.setFromUnitVectors(
+      new T.Vector3(0, 0, 1),
+      new T.Vector3(side * 0.57, -0.54, 1).normalize(),
+    )
+    oval(
+      palm,
+      0xffbd43,
+      side * 0.049,
+      -0.053,
+      0.067,
+      0.087,
+      0.072,
+      0.05,
+    ).rotation.y = side * 0.45
+    oval(palm, skin, 0, -0.032, -0.003, 0.101, 0.059, 0.121).rotation.z =
+      side * 0.27
+    for (let j = 0; j < 4; j++) {
+      const finger = oval(
+        palm,
+        skin,
+        side * (0.064 - j * 0.039),
+        0.007,
+        -0.083,
+        0.022,
+        0.029,
+        0.076 - j * 0.004,
+      )
+      finger.rotation.x = 0.57
+    }
+    oval(
+      palm,
+      skin,
+      side * 0.049,
+      0.034,
+      0.048,
+      0.034,
+      0.088,
+      0.035,
+    ).rotation.z = -side * 0.29
+  }
+  passenger.traverse((o) => o.layers.set(1))
+  function equip(which: 0 | 1 | 2) {
+    hand.visible = which === 1
+    passenger.visible = which === 2 && !!held
+    until = 0
+  }
+  function togglePetSlot() {
+    if (!held) return say('Face a pet and press T to pick it up')
+    equip(passenger.visible ? 0 : 2)
+  }
   // Choose by facing direction on the ground so flying pets are reachable too.
   function targetPet() {
     if (held) return -1
@@ -78,7 +147,8 @@ export function game(
   }
   function pickup(i: number) {
     if (held) {
-      passenger.clear()
+      grip.clear()
+      if (passenger.visible) equip(1)
       held.model.visible = true
       held = undefined
       until = 0
@@ -87,11 +157,17 @@ export function game(
     if (!pets[i]) return
     held = pets[i]
     const miniature = held.model.clone()
-    miniature.rotation.set(0, 0.33, 0)
+    miniature.rotation.set(0, 0.14, 0)
     miniature.position.set(0, 0, 0)
-    miniature.scale.setScalar(Math.min(0.24 / held.height, 0.135))
+    miniature.scale.setScalar(1)
+    const bounds = new T.Box3().setFromObject(miniature, true)
+    const size = bounds.getSize(new T.Vector3())
+    const scale = Math.min(0.392 / size.y, 0.79 / size.x, 0.665 / size.z)
+    miniature.scale.setScalar(scale)
+    miniature.position.y = -bounds.min.y * scale + 0.012
     miniature.traverse((o) => o.layers.set(1))
-    passenger.add(miniature)
+    grip.add(miniature)
+    equip(2)
     held.model.visible = false
 
     until = 0
@@ -171,7 +247,16 @@ export function game(
     return found
   }
   function interact() {
-    if (held && nearBuyer()) {
+    if (
+      held &&
+      nearBuyer() &&
+      !passenger.visible &&
+      !(hand.visible && carried >= 0 && nearest() >= 0)
+    )
+      return say('Press 2 to hold your pet before selling')
+    if (held && passenger.visible && !nearBuyer())
+      return say('Take your pet to the stand · 1 Spoon')
+    if (held && passenger.visible && nearBuyer()) {
       const amount = offer(),
         i = pets.indexOf(held)
       removePet(i)
@@ -261,28 +346,31 @@ export function game(
       ((Math.round((angle * 4) / Math.PI) % 8) + 8) % 8
     ]
     const target = pets[targetPet()]
-    const guide = held
-      ? nearBuyer()
-        ? 'E · Sell ' +
-          held.model.name +
-          ' for $' +
-          offer().toLocaleString('en-US')
-        : carried >= 0 && hand.visible && nearest() >= 0
-          ? 'E · Place egg · T Return pet'
-          : 'Take ' + held.model.name + ' to the pet buyer · T to return'
-      : target
-        ? 'T · Pick up ' +
-          target.model.name +
-          (carried >= 0 && nearest() >= 0 ? ' · E Place egg' : '')
-        : !hand.visible
-          ? '1 · Equip spoon'
-          : carried >= 0
-            ? nearest() >= 0
-              ? 'E · Place egg'
-              : arrow + '  Return to an open nest'
-            : zone
-              ? 'Line up the spoon · Avoid red rings'
-              : arrow + '  Walk through the Catch Zone arch'
+    const guide =
+      held && passenger.visible
+        ? nearBuyer()
+          ? 'E · Sell ' +
+            held.model.name +
+            ' for $' +
+            offer().toLocaleString('en-US')
+          : 'Take ' + held.model.name + ' to the stand · T Return'
+        : held &&
+            nearBuyer() &&
+            !(hand.visible && carried >= 0 && nearest() >= 0)
+          ? '2 · Equip ' + held.model.name + ' to sell'
+          : target
+            ? 'T · Pick up ' +
+              target.model.name +
+              (carried >= 0 && nearest() >= 0 ? ' · E Place egg' : '')
+            : !hand.visible
+              ? '1 · Equip spoon'
+              : carried >= 0
+                ? nearest() >= 0
+                  ? 'E · Place egg'
+                  : arrow + '  Return to an open nest'
+                : zone
+                  ? 'Line up the spoon · Avoid red rings'
+                  : arrow + '  Walk through the Catch Zone arch'
     return {
       warning,
       rareEggs,
@@ -295,6 +383,7 @@ export function game(
     return {
       cash,
       levels: [...levels],
+      activeSlot: passenger.visible ? 2 : hand.visible ? 1 : 0,
       ids: pets.map((p) => p.id),
       held: held ? pets.indexOf(held) : -1,
       carried,
@@ -306,6 +395,10 @@ export function game(
     tick,
     buy,
     togglePet,
+    togglePetSlot,
+    get petEquipped() {
+      return passenger.visible
+    },
     offer,
     nearBuyer,
     get held() {
@@ -364,6 +457,7 @@ export function game(
       slot.visible = carried >= 0
       if (slot.visible) slot.material = eggMaterial[carried >> 1]
       if (data.held >= 0) pickup(data.held)
+      equip(data.activeSlot === 0 ? 0 : data.activeSlot === 2 && held ? 2 : 1)
       data.jobs.forEach((j, i) => {
         const old = jobs[i]
         if (old) scene.remove(old.mesh)
@@ -391,7 +485,7 @@ export function game(
     pets,
     jobs,
     toggleSpoon() {
-      hand.visible = !hand.visible
+      equip(hand.visible ? 0 : 1)
     },
     get cash() {
       return cash

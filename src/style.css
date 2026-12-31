@@ -359,6 +359,41 @@ header {
   border-radius: 32px;
   padding: 2px 7px;
 }
+.face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #286462;
+  isolation: isolate;
+  font: bold 33px system-ui;
+  color: #fff5c5;
+}
+.face.mystery img {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  filter: brightness(0.31) saturate(0.4);
+}
+footer b {
+  display: inline-block;
+  background: #102627;
+  color: #f4f3df;
+  padding: 4px 10px;
+  border-radius: 9px;
+  margin: 0 5px 4px 0;
+}
+footer b.selected {
+  background: #ffda73;
+  color: #153634;
+}
+footer {
+  max-width: calc(100% - 32px);
+}
 article img {
   width: 48px;
   height: 48px;

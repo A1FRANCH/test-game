@@ -213,7 +213,7 @@ function boot() {
         const within =
           ' · ' + (id % 2 ? 100 - split[i] : split[i]) + '% within tier'
         const item = row(
-          g.seen.has(id) ? name + ' ✓' : '?',
+          g.seen.has(id) ? name + ' ✓' : 'Unknown pet',
           t[0] +
             ' · ' +
             chance +
@@ -224,16 +224,19 @@ function boot() {
             's',
           t[3],
         )
-        if (g.seen.has(id)) {
+        const frame = document.createElement('span')
+        const known = g.seen.has(id)
+        frame.className = known ? 'face' : 'face mystery'
+        try {
           const img = document.createElement('img')
-          img.alt = name
-          try {
-            img.src = portrait(id)
-            item.firstElementChild?.replaceWith(img)
-          } catch {
-            img.remove()
-          }
+          img.alt = known ? name : ''
+          img.src = portrait(id)
+          frame.append(img)
+        } catch {
+          frame.textContent = known ? name[0] : ''
         }
+        if (!known) frame.append('?')
+        item.firstElementChild?.replaceWith(frame)
         const rateTag = document.createElement('strong')
         rateTag.textContent = g.seen.has(id)
           ? money(rate) + '/s'
@@ -255,7 +258,7 @@ function boot() {
       if (g.pets.length)
         text(
           'summary',
-          'Face a nearby pet and press T to pick up or return it. Press E at the buyer to sell for 30 seconds of income.',
+          'Face a nearby pet and press T to pick up or return it. 2 equips or stows your pet. Hold it at the stand and press E to sell for 30 seconds of income.',
         )
     }
   }
@@ -323,6 +326,7 @@ function boot() {
     if (e.code === 'KeyT') g.togglePet()
     if (e.code === 'KeyE') g.interact()
     if (e.code === 'KeyQ') g.dropEgg()
+    if (e.code === 'Digit2' || e.code === 'Numpad2') g.togglePetSlot()
     if (e.code === 'Digit1' || e.code === 'Numpad1') g.toggleSpoon()
   })
   const point = new Vector3(),
@@ -392,7 +396,7 @@ function boot() {
     tag(0, 3, 10.8, 'YOUR PEN', 'zone')
     tag(
       buyer.x,
-      2.12,
+      2.73,
       buyer.z,
       g.held ? 'PET BUYER · ' + money(g.offer()) : 'PET BUYER',
       'zone',
@@ -458,12 +462,14 @@ function boot() {
     text('guide', s.guide)
     text(
       'spoon',
-      (g.held ? g.held.model.name + ' · T Return / ' : '') +
-        '1 · ' +
-        (g.equipped ? 'Silver spoon' : 'Stowed') +
-        '  /  ' +
-        (g.carried < 0 ? 'Empty' : tiers[g.carried >> 1][0] + ' egg · Q Drop'),
+      '1 · Spoon' +
+        (g.carried < 0
+          ? ''
+          : ' · ' + tiers[g.carried >> 1][0] + ' egg · Q Drop'),
     )
+    text('pet-slot', '2 · ' + (g.held ? g.held.model.name : 'Pet (empty)'))
+    el('spoon').classList.toggle('selected', g.equipped)
+    el('pet-slot').classList.toggle('selected', g.petEquipped)
     text(
       'cursor',
       controls.captured
