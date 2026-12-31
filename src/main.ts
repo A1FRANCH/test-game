@@ -250,22 +250,12 @@ function boot() {
             t[0] + ' · ' + money(catalog[id][1]) + '/s',
             t[3],
           )
-        const btn = document.createElement('button')
-        const held = g.held === g.pets[i]
-        btn.textContent = held ? 'Put back' : 'Pick up'
-        btn.disabled = (!held && !!g.held) || g.carried >= 0
-        item.append(btn)
-        btn.onclick = () => {
-          g.pickup(i)
-          dialog.close()
-        }
+        if (g.held === g.pets[i]) item.append('Carried · Paused')
       })
       if (g.pets.length)
         text(
           'summary',
-          g.carried >= 0
-            ? 'Place or drop your egg before picking up a pet.'
-            : 'Carry a pet to the buyer and press E to sell for 30 seconds of income. Carried pets pause earnings.',
+          'Face a nearby pet and press T to pick up or return it. Press E at the buyer to sell for 30 seconds of income.',
         )
     }
   }
@@ -330,6 +320,7 @@ function boot() {
       return
     }
     if (!controls.active) return
+    if (e.code === 'KeyT') g.togglePet()
     if (e.code === 'KeyE') g.interact()
     if (e.code === 'KeyQ') g.dropEgg()
     if (e.code === 'Digit1' || e.code === 'Numpad1') g.toggleSpoon()
@@ -427,7 +418,11 @@ function boot() {
         v.x,
         v.y + p.height,
         v.z,
-        name + ' · ' + money(rate) + '/s',
+        name +
+          ' · ' +
+          money(rate) +
+          '/s' +
+          (s.target === p ? ' · T Pick up' : ''),
         'animal',
         s.paid ? rate : 0,
       )
@@ -463,14 +458,11 @@ function boot() {
     text('guide', s.guide)
     text(
       'spoon',
-      g.held
-        ? g.held.model.name + ' · F Put back'
-        : '1 · ' +
-            (g.equipped ? 'Silver spoon' : 'Stowed') +
-            '  /  ' +
-            (g.carried < 0
-              ? 'Empty'
-              : tiers[g.carried >> 1][0] + ' egg · Q Drop'),
+      (g.held ? g.held.model.name + ' · T Return / ' : '') +
+        '1 · ' +
+        (g.equipped ? 'Silver spoon' : 'Stowed') +
+        '  /  ' +
+        (g.carried < 0 ? 'Empty' : tiers[g.carried >> 1][0] + ' egg · Q Drop'),
     )
     text(
       'cursor',

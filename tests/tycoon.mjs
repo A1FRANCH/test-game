@@ -84,7 +84,7 @@ try {
   )
   assert.deepEqual(
     upgrades.map((u) => u[3]),
-    [7, 8, 6, 6, 8, 3],
+    [7, 5, 6, 6, 8, 3],
   )
   assert.equal(price(0, 1), 9281)
   assert(walkable(0, 2))
@@ -280,22 +280,47 @@ try {
   const pen = new Scene(),
     view = new PerspectiveCamera(),
     sale = game(pen, view, () => {})
-  sale.pickup(0)
+  sale.togglePet()
+  assert.equal(sale.held, undefined)
+  const legacy = sale.snapshot()
+  legacy.levels[1] = 8
+  legacy.cash = 1000000
+  sale.restore(legacy)
+  assert.equal(sale.levels[1], 5)
+  assert.equal(sale.buy(1), false)
+  sale.restore({ ...legacy, cash: 0, carried: 12 })
+  view.position.set(0, 1.68, 7.5)
+  sale.togglePet()
+  assert.equal(sale.held, undefined)
+  view.position.set(0, 1.68, 10.5)
+  sale.togglePet()
+  assert.equal(sale.carried, 12)
+  assert.equal(sale.equipped, true)
   assert.equal(sale.income(), 0)
   assert(view.getObjectByName('Cube Chick'))
   sale.interact()
   assert.equal(sale.cash, 0)
   sale.restore(sale.snapshot())
   assert.equal(sale.held.id, 0)
-  sale.pickup(0)
+  sale.togglePet()
   assert.equal(sale.income(), 2)
-  sale.pickup(0)
+  sale.togglePet()
   view.position.set(3, 1.68, 4)
   sale.interact()
   assert.equal(sale.cash, 60)
+  assert.equal(sale.carried, 12)
+  assert.equal(sale.equipped, true)
   assert.equal(sale.pets.length, 0)
   Math.random = () => 0.999
   for (let i = 0; i < 6; i++) sale.tick(0.5)
+  const marker = pen.children.find(
+    (m) => m.geometry?.type === 'RingGeometry' && m.position.y === 0.092,
+  )
+  assert(marker.material.vertexColors)
+  assert(new Set(marker.geometry.attributes.color.array).size > 10)
+  console.log(
+    'PASS rainbow ring, speed migration, nearby pet pickup and simultaneous egg carry',
+  )
   const cracked = pen.getObjectByName('Cracked egg')
   assert(cracked)
   assert(cracked.children[2].material.vertexColors)

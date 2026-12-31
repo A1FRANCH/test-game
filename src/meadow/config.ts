@@ -25,7 +25,7 @@ export const catalog = [
 ] as const
 export const upgrades = [
   ['Pen Capacity', 1500, 4.5, 7, '+1 pet slot'],
-  ['Walk Speed', 250, 2.6, 8, '+0.65 m/s'],
+  ['Walk Speed', 250, 2.6, 5, '+0.65 m/s'],
   ['Spoon Reach', 400, 2.8, 6, '+0.16 m catch radius'],
   ['Hatch Speed', 600, 3, 6, '+25% base speed'],
   ['Egg Luck', 1000, 3.5, 8, 'Better odds for rarer tiers'],

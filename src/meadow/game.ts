@@ -45,31 +45,55 @@ export function game(
     notice = '',
     until = 0
   let held: (typeof pets)[number] | undefined
-  let wasEquipped = true
+
   const nearBuyer = () => Math.hypot(pos.x - buyer.x, pos.z - buyer.z) < 2.2
   const offer = () => (held ? catalog[held.id][1] * 30 : 0)
   const passenger = new T.Group()
   camera.add(passenger)
-  passenger.position.set(0, -0.42, -0.87)
+  passenger.position.set(-0.29, -0.39, -0.94)
+  // Choose by facing direction on the ground so flying pets are reachable too.
+  function targetPet() {
+    if (held) return -1
+    let best = -1,
+      score = Infinity
+    const yaw = camera.rotation.y
+    pets.forEach((p, i) => {
+      const dx = p.model.position.x - pos.x,
+        dz = p.model.position.z - pos.z,
+        d = Math.hypot(dx, dz)
+      const forward = -dx * Math.sin(yaw) - dz * Math.cos(yaw)
+      if (d > 2.5 || (d > 0.45 && forward < 0.68 * d)) return
+      const rank = d - forward + 0.12 * d
+      if (rank < score) {
+        best = i
+        score = rank
+      }
+    })
+    return best
+  }
+  function togglePet() {
+    const i = targetPet()
+    if (!held && i < 0) return say('Move closer and face a pet · T Pick up')
+    pickup(i)
+  }
   function pickup(i: number) {
     if (held) {
       passenger.clear()
       held.model.visible = true
       held = undefined
-      hand.visible = wasEquipped
+      until = 0
       return
     }
-    if (carried >= 0 || !pets[i]) return
+    if (!pets[i]) return
     held = pets[i]
     const miniature = held.model.clone()
-    miniature.rotation.set(0, -0.33, 0)
+    miniature.rotation.set(0, 0.33, 0)
     miniature.position.set(0, 0, 0)
-    miniature.scale.setScalar(0.29 / held.height)
+    miniature.scale.setScalar(Math.min(0.24 / held.height, 0.135))
     miniature.traverse((o) => o.layers.set(1))
     passenger.add(miniature)
     held.model.visible = false
-    wasEquipped = hand.visible
-    hand.visible = false
+
     until = 0
   }
   const capacity = () => 5 + levels[0],
@@ -147,8 +171,7 @@ export function game(
     return found
   }
   function interact() {
-    if (held) {
-      if (!nearBuyer()) return say('Find the pet buyer by the right fence')
+    if (held && nearBuyer()) {
       const amount = offer(),
         i = pets.indexOf(held)
       removePet(i)
@@ -237,23 +260,36 @@ export function game(
     const arrow = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][
       ((Math.round((angle * 4) / Math.PI) % 8) + 8) % 8
     ]
+    const target = pets[targetPet()]
     const guide = held
       ? nearBuyer()
         ? 'E · Sell ' +
           held.model.name +
           ' for $' +
           offer().toLocaleString('en-US')
-        : 'Take ' + held.model.name + ' to the pet buyer · F to return'
-      : !hand.visible
-        ? '1 · Equip spoon'
-        : carried >= 0
-          ? nearest() >= 0
-            ? 'E · Place egg'
-            : arrow + '  Return to an open nest'
-          : zone
-            ? 'Line up the spoon · Avoid red rings'
-            : arrow + '  Walk through the Catch Zone arch'
-    return { warning, rareEggs, paid, guide: elapsed < until ? notice : guide }
+        : carried >= 0 && hand.visible && nearest() >= 0
+          ? 'E · Place egg · T Return pet'
+          : 'Take ' + held.model.name + ' to the pet buyer · T to return'
+      : target
+        ? 'T · Pick up ' +
+          target.model.name +
+          (carried >= 0 && nearest() >= 0 ? ' · E Place egg' : '')
+        : !hand.visible
+          ? '1 · Equip spoon'
+          : carried >= 0
+            ? nearest() >= 0
+              ? 'E · Place egg'
+              : arrow + '  Return to an open nest'
+            : zone
+              ? 'Line up the spoon · Avoid red rings'
+              : arrow + '  Walk through the Catch Zone arch'
+    return {
+      warning,
+      rareEggs,
+      paid,
+      target,
+      guide: elapsed < until ? notice : guide,
+    }
   }
   function snapshot() {
     return {
@@ -269,7 +305,7 @@ export function game(
   return {
     tick,
     buy,
-    pickup,
+    togglePet,
     offer,
     nearBuyer,
     get held() {
@@ -277,6 +313,18 @@ export function game(
     },
     snapshot,
     restore(data: ReturnType<typeof snapshot>) {
+      // Migrate the previous eight-level speed limit without losing saved progress.
+      if (
+        Number.isInteger(data.levels[1]) &&
+        data.levels[1] > upgrades[1][3] &&
+        data.levels[1] <= 8
+      )
+        data = {
+          ...data,
+          levels: data.levels.map((level, i) =>
+            i === 1 ? upgrades[1][3] : level,
+          ),
+        }
       const valid = (id: number) => Number.isInteger(id) && !!catalog[id]
       if (
         !Number.isSafeInteger(data.cash) ||
@@ -302,8 +350,7 @@ export function game(
         (data.carried !== -1 && !valid(data.carried)) ||
         !Number.isInteger(data.held) ||
         data.held < -1 ||
-        data.held >= data.ids.length ||
-        (data.held >= 0 && data.carried >= 0)
+        data.held >= data.ids.length
       )
         throw Error('Invalid save')
       while (pets.length) removePet(0)
@@ -344,7 +391,6 @@ export function game(
     pets,
     jobs,
     toggleSpoon() {
-      if (held) return
       hand.visible = !hand.visible
     },
     get cash() {

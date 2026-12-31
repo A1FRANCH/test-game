@@ -64,6 +64,23 @@ const light = (color: number, opacity = 1) =>
     depthWrite: false,
     side: T.DoubleSide,
   })
+const spectrum = ring.clone()
+const vertices = spectrum.attributes.position
+const colors = new T.Float32BufferAttribute(
+  new Float32Array(vertices.count * 3),
+  3,
+)
+for (let i = 0; i < vertices.count; i++) {
+  const hue =
+    Math.atan2(vertices.getY(i), vertices.getX(i)) / (2 * Math.PI) + 0.5
+  const c = new T.Color().setHSL(hue, 1, 0.5)
+  colors.setXYZ(i, c.r, c.g, c.b)
+}
+spectrum.setAttribute('color', colors)
+const rainbowRing = new T.MeshBasicMaterial({
+  vertexColors: true,
+  side: T.DoubleSide,
+})
 const ready = light(0x00ffcd),
   danger = light(0xff2712),
   beam = light(0xffffff, 0.38),
@@ -148,7 +165,10 @@ export function weather(
     }
     const { x, z } = spot
     mesh.position.set(x, big ? 34 + superRadius : 12, z)
-    const mark = new T.Mesh(ring, id >= 0 ? marks[tier] : danger),
+    const mark = new T.Mesh(
+        tier === 6 ? spectrum : ring,
+        tier === 6 ? rainbowRing : id >= 0 ? marks[tier] : danger,
+      ),
       trail = new T.Mesh(column, id >= 0 ? beam : red)
     mark.position.set(x, 0.092, z)
     mark.rotation.x = -Math.PI / 2
@@ -196,8 +216,15 @@ export function weather(
       if (kind === 'egg') {
         const aligned =
           zone && canCatch && Math.hypot(p.x - tip.x, p.z - tip.z) < radius
-        mark.material = aligned ? ready : marks[Math.floor(id / 2)]
-        mark.scale.setScalar(radius)
+        if (id >= 12) {
+          mark.rotation.z = time * 1.7
+          mark.scale.setScalar(
+            radius * (aligned ? 1.1 + 0.06 * Math.sin(time * 12) : 1),
+          )
+        } else {
+          mark.material = aligned ? ready : marks[Math.floor(id / 2)]
+          mark.scale.setScalar(radius)
+        }
         if (aligned && prev >= tip.y - 0.16 && p.y <= tip.y + 0.22) {
           catchEgg(id)
           canCatch = false
