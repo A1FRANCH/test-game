@@ -13,9 +13,10 @@ export function firstPerson(
   const keys = new Set<string>()
   let requested = false,
     retry = false
-  let edgeTurn = 0
-  canvas.addEventListener('mouseleave', () => {
+  let edgePitch = 0,
     edgeTurn = 0
+  canvas.addEventListener('mouseleave', () => {
+    edgeTurn = edgePitch = 0
   })
   function syncLock() {
     capture = document.pointerLockElement === canvas
@@ -29,7 +30,7 @@ export function firstPerson(
     }
   }
   function mode(value: boolean) {
-    edgeTurn = 0
+    edgeTurn = edgePitch = 0
     requested = value
     canvas.classList.toggle('look', value)
     retry = false
@@ -64,9 +65,11 @@ export function firstPerson(
   document.addEventListener('mousemove', (e) => {
     if (!active || (!capture && !drag && !retry)) return
     if (retry) {
-      const x = (e.clientX / window.innerWidth) * 2 - 1
-      edgeTurn =
-        Math.sign(x) * MathUtils.clamp((Math.abs(x) - 0.7) / 0.22, 0, 1)
+      const axis = (v: number) =>
+        Math.sign(v) * MathUtils.clamp((Math.abs(v) - 0.12) / 0.34, 0, 1)
+      edgeTurn = axis((e.clientX / window.innerWidth) * 2 - 1)
+      edgePitch = axis((e.clientY / window.innerHeight) * 2 - 1)
+      return
     }
     const scale = document.pointerLockElement === canvas ? 0.0024 : 0.005
     yaw -= e.movementX * scale
@@ -89,6 +92,8 @@ export function firstPerson(
   window.addEventListener('keydown', (e) => {
     if (!active || e.ctrlKey || e.altKey || e.metaKey) return
     if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault()
+    if (['KeyI', 'KeyJ', 'KeyK', 'KeyL'].includes(e.code))
+      edgeTurn = edgePitch = 0
     keys.add(e.code)
     if (e.repeat) return
     if (e.code === 'KeyR') {
@@ -109,8 +114,13 @@ export function firstPerson(
     allowed: (x: number, z: number) => boolean,
   ) {
     // Some embedded previews reject Pointer Lock. Allow continuous turns before the cursor reaches the edge.
-    if (retry && edgeTurn) {
-      yaw -= edgeTurn * dt * 2.4
+    const turn =
+      (retry ? edgeTurn : 0) + Number(keys.has('KeyL')) - Number(keys.has('KeyJ'))
+    const tilt =
+      (retry ? edgePitch : 0) + Number(keys.has('KeyK')) - Number(keys.has('KeyI'))
+    if (turn || tilt) {
+      yaw -= turn * dt * 2.4
+      pitch = MathUtils.clamp(pitch - tilt * dt * 1.7, -1.35, 1.3)
       camera.rotation.set(pitch, yaw, 0, 'YXZ')
     }
     const x = down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft'),

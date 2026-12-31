@@ -51,9 +51,16 @@ export function weather(
   const drops: NonNullable<ReturnType<typeof spawn>>[] = []
   let next = 0,
     time = 0
+  let eggRolls = 0
   function spawn(luck: number) {
-    const kind = dropKind(),
-      big = kind === 'super',
+    const kind = dropKind()
+    // Skip one in five egg opportunities without changing bomb rolls.
+    if (
+      kind === 'egg' &&
+      (drops.some((d) => d.kind === 'super') || ++eggRolls % 5 === 0)
+    )
+      return
+    const big = kind === 'super',
       id = kind === 'egg' ? rollEgg(luck) : -1,
       tier = Math.floor(id / 2)
     const hazard = id < 0 ? bomb(scene, big) : null

@@ -212,6 +212,27 @@ try {
   assert.equal(normal.pets.length, 1)
   assert.deepEqual(log.hits, [1, 1])
   const { Box3, Vector3 } = await import('three')
+  const { weather } = await load('drops')
+  function makeRain() {
+    const scene = new Scene()
+    const fall = weather(scene, new PerspectiveCamera(), () => {}, () => {})
+    return () => fall(0.5, 0, new Vector3(), false, 1)
+  }
+  const steady = makeRain()
+  Math.random = () => 0.98
+  for (let i = 1; i <= 5; i++)
+    assert.equal(steady().rareEggs.length, Math.min(i, 4))
+  const storm = makeRain()
+  Math.random = () => 0.001
+  assert(storm().warning)
+  Math.random = () => 0.98
+  for (let i = 1; i <= 7; i++) {
+    const frame = storm()
+    assert.equal(frame.warning, i < 7)
+    assert.deepEqual(frame.rareEggs, [])
+  }
+  assert.deepEqual(storm().rareEggs, [4])
+  console.log('PASS 20% fewer eggs, evacuation pause and restart')
   const bird = pet(new Scene(), 1)
   for (let i = 0; i < 60; i++) {
     bird.animate(i / 60)

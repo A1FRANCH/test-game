@@ -200,11 +200,22 @@ function boot() {
   document
     .querySelectorAll<HTMLElement>('[data-tab]')
     .forEach((btn) => (btn.onclick = () => open(btn.dataset.tab!)))
-  el('start').onclick = () => {
+  let fullscreenBlocked = false
+  function startGame() {
     enableAudio()
     menu.hidden = true
     el('hud').hidden = false
     controls.start()
+  }
+  el('start').onclick = startGame
+  el('fullscreen').onclick = () => {
+    startGame()
+    fullscreenBlocked = !document.fullscreenEnabled
+    if (!fullscreenBlocked && !document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {
+        fullscreenBlocked = true
+      })
+    }
   }
   window.addEventListener('keydown', (e) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
@@ -344,7 +355,9 @@ function boot() {
       controls.captured
         ? 'R Show cursor'
         : controls.retryLock
-          ? 'Move near sides to turn · Click to lock · R Cursor'
+          ? fullscreenBlocked
+            ? 'Fullscreen unavailable · IJKL Look · R Cursor'
+            : 'Move from center to look · IJKL Look · R Cursor'
           : 'R Lock mouse · Drag to look',
     )
     el('warning').hidden = !s.warning
