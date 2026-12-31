@@ -56,9 +56,9 @@ function boot() {
       (btn.onclick = () => {
         try {
           localStorage.setItem(saveKey, JSON.stringify(g.snapshot()))
-          message('Game saved in this browser')
+          text('summary', 'Game saved in this browser')
         } catch {
-          message('Save failed · Check browser storage')
+          text('summary', 'Save failed · Check browser storage')
         }
       }),
   )
@@ -73,6 +73,7 @@ function boot() {
     resume = false,
     lock = false
   const titles: Record<string, string> = {
+    pen: 'Your pen',
     settings: 'Settings',
     tom: 'Tom · Pet buyer',
     shop: 'Upgrades Shop',
@@ -107,6 +108,7 @@ function boot() {
     if (!known) frame.append('?')
     return frame
   }
+  el('chick').append(face(0))
   const banner = el('hatch')
   let bannerTime = 0
   function showHatch(id: number, fresh: boolean) {
@@ -199,6 +201,35 @@ function boot() {
         animal && g.petEquipped ? 'Keep my pet' : 'See you later'
       leave.onclick = () => dialog.close()
       rows.append(leave)
+    }
+    el('save-game').hidden = tab !== 'settings'
+    if (tab === 'pen') {
+      const free = g.capacity() - g.pets.length - g.reserved()
+      text(
+        'summary',
+        g.pets.length +
+          ' / ' +
+          g.capacity() +
+          ' pets · ' +
+          g.reserved() +
+          ' incubating · ' +
+          free +
+          ' free spaces',
+      )
+      g.jobs.forEach((job, i) =>
+        row(
+          'Nest ' + (i + 1),
+          i > g.levels[5]
+            ? 'Locked · Upgrade Extra Nests'
+            : job
+              ? tiers[job.id >> 1][0] +
+                ' egg · ' +
+                Math.ceil(job.remaining / g.hatchSpeed()) +
+                's remaining'
+              : 'Available',
+          job ? tiers[job.id >> 1][3] : undefined,
+        ),
+      )
     }
     if (tab === 'settings') {
       text('summary', 'Music and egg alerts · Super Bomb warnings stay on')
@@ -519,8 +550,9 @@ function boot() {
           { duration: 650, iterations: 2 },
         )
     }
-    text('cash', balance())
-    text('count', 'Pen ' + g.pets.length + '/' + g.capacity())
+    text('funds', money(g.cash))
+    text('income', '+' + money(g.income()) + '/s')
+    text('count', g.pets.length + '/' + g.capacity())
     if (saved !== g.seen.size) {
       saved = g.seen.size
       try {

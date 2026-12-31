@@ -31,6 +31,51 @@ THE SOFTWARE.
   </head>
   <body>
     <canvas tabindex="0" aria-label="First person meadow"></canvas>
+    <button
+      id="gear"
+      data-tab="settings"
+      aria-label="Settings"
+      title="Settings (M)"
+    >
+      <svg aria-hidden="true" viewBox="0 0 48 48">
+        <g fill="#eafbf4">
+          <rect
+            x="20"
+            y="3"
+            width="8"
+            height="42"
+            rx="2"
+            transform="rotate(0 24 24)"
+          />
+          <rect
+            x="20"
+            y="3"
+            width="8"
+            height="42"
+            rx="2"
+            transform="rotate(45 24 24)"
+          />
+          <rect
+            x="20"
+            y="3"
+            width="8"
+            height="42"
+            rx="2"
+            transform="rotate(90 24 24)"
+          />
+          <rect
+            x="20"
+            y="3"
+            width="8"
+            height="42"
+            rx="2"
+            transform="rotate(135 24 24)"
+          />
+          <circle cx="24" cy="24" r="16" />
+        </g>
+        <circle cx="24" cy="24" r="8" fill="#184442" />
+      </svg>
+    </button>
     <main>
       <div>
         <strong>Sky Egg Rescue &nbsp; / &nbsp; TYCOON</strong>
@@ -43,8 +88,7 @@ THE SOFTWARE.
         <button id="fullscreen">Play fullscreen</button>
         <button data-tab="index">Pet Index · G</button>
         <button data-tab="bombs">Bomb Index · B</button>
-        <button data-tab="settings">Settings · M</button
-        ><button data-save>Save</button>
+
         <aside>
           WASD or arrows · Walk &nbsp; Space · Jump<br />Mouse · Look &nbsp; R ·
           Cursor &nbsp; E · Place egg &nbsp; Q · Drop egg
@@ -54,14 +98,97 @@ THE SOFTWARE.
     <section id="hud" hidden>
       <div id="labels"></div>
       <header>
-        <button id="cash" data-tab="pets"></button><b id="count"></b
-        ><button data-tab="shop">
-          Upgrades · C <span id="badge" hidden></span></button
-        ><button data-tab="pets">Pets · F</button
-        ><button data-tab="index">Pet Index · G</button
-        ><button data-tab="bombs">Bomb Index · B</button>
-        <button data-tab="settings">Settings · M</button
-        ><button data-save>Save</button>
+        <button id="cash" data-tab="pets" title="Cash and income">
+          <span id="funds"></span><strong id="income"></strong></button
+        ><button data-tab="shop" title="Upgrades (C)" aria-label="Upgrades">
+          <svg aria-hidden="true" viewBox="0 0 48 48">
+            <path fill="#e89021" d="M4 25 24 5l20 20H33v18H15V25Z" />
+            <path fill="#ffda59" d="M4 21 24 2l20 19H32v18H16V21Z" />
+            <path fill="#fff8b5" d="M4 21 24 2l20 19-20-13Z" />
+            <path fill="#fff8b5" d="M16 31v-6l8-5 8 5v6l-8-5Z" /></svg
+          ><span class="caption">Upgrades</span><kbd>C</kbd
+          ><span id="badge" hidden></span></button
+        ><button data-tab="pets" title="Pets (F)" aria-label="Pets">
+          <span id="chick"></span><span class="caption">Pets</span
+          ><kbd>F</kbd></button
+        ><button data-tab="index" title="Pet Index (G)" aria-label="Pet Index">
+          <svg aria-hidden="true" viewBox="0 0 48 48">
+            <path
+              fill="#649bff"
+              d="M2 10q12-4 22 2 10-6 22-2v31q-11-3-22 2-11-5-22-2Z"
+            />
+            <path fill="#fff4cf" d="M5 6q10-2 19 3v30q-9-5-19-3Z" />
+            <path fill="#ebdba8" d="M43 6q-10-2-19 3v30q9-5 19-3Z" />
+            <path fill="#f86554" d="M31 6h7v18l-3.5-3-3.5 3Z" />
+            <path
+              stroke="#c79961"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              d="m10 15 9 1m-9 5 9 1m-9 5 7 1"
+            /></svg
+          ><span class="caption">Pet Index</span><kbd>G</kbd></button
+        ><button
+          data-tab="bombs"
+          title="Bomb Index (B)"
+          aria-label="Bomb Index"
+        >
+          <svg aria-hidden="true" viewBox="0 0 48 48">
+            <defs>
+              <radialGradient id="iron" cx="32%" cy="24%" r="82%">
+                <stop stop-color="#a3b6cc" />
+                <stop offset=".5" stop-color="#475570" />
+                <stop offset="1" stop-color="#15192a" />
+              </radialGradient>
+            </defs>
+            <path
+              stroke="#efb677"
+              fill="none"
+              stroke-width="3"
+              d="M27 15Q29 4 38 9"
+            />
+            <path
+              fill="#ff9a31"
+              d="M37 1l2 5 6-2-3 5 5 4-7-1-2 6-2-6-6 1 5-4-3-6 5 3Z"
+            />
+            <circle cx="38" cy="9" r="3" fill="#ffed86" />
+            <path fill="#c7cddd" d="m20 14 3-6 10 4-3 7Z" />
+            <circle
+              cx="20"
+              cy="28"
+              r="16.5"
+              fill="url(#iron)"
+              stroke="#98a8bd"
+              stroke-width="1.4"
+            />
+            <path
+              d="M10 25q1-6 7-7"
+              stroke="white"
+              stroke-width="3"
+              fill="none"
+              stroke-linecap="round"
+            /></svg
+          ><span class="caption">Bomb Index</span><kbd>B</kbd></button
+        ><button data-tab="pen" title="Pen" aria-label="Pen">
+          <svg aria-hidden="true" viewBox="0 0 48 48">
+            <ellipse cx="24" cy="37" rx="23" ry="7" fill="#83ce62" />
+            <path stroke="#a96134" stroke-width="6" d="M2 18h44M2 30h44" />
+            <g transform="translate(5 0)">
+              <path fill="#e9a65e" d="M0 11 4 6l4 5v28H0Z" />
+              <path fill="#ffdb89" d="M0 11 4 6l4 5H3v28H0Z" />
+              <path stroke="#995730" stroke-width="2" d="M3 18h2M3 30h2" />
+            </g>
+            <g transform="translate(20 0)">
+              <path fill="#e9a65e" d="M0 11 4 6l4 5v28H0Z" />
+              <path fill="#ffdb89" d="M0 11 4 6l4 5H3v28H0Z" />
+              <path stroke="#995730" stroke-width="2" d="M3 18h2M3 30h2" />
+            </g>
+            <g transform="translate(35 0)">
+              <path fill="#e9a65e" d="M0 11 4 6l4 5v28H0Z" />
+              <path fill="#ffdb89" d="M0 11 4 6l4 5H3v28H0Z" />
+              <path stroke="#995730" stroke-width="2" d="M3 18h2M3 30h2" />
+            </g></svg
+          ><span id="count"></span>
+        </button>
       </header>
       <div id="hatch" role="status" hidden></div>
       <div id="egg-alert" role="status" aria-live="polite" hidden></div>
@@ -69,7 +196,8 @@ THE SOFTWARE.
       <div id="dot"></div>
       <div id="guide"></div>
       <footer>
-        <b id="spoon"></b><b id="pet-slot"></b><br /><span id="cursor"></span>
+        <div id="inventory"><b id="spoon"></b><b id="pet-slot"></b></div>
+        <span id="cursor"></span>
         &nbsp; E Place / Talk &nbsp; Space Jump &nbsp; Esc Pause
       </footer>
     </section>
@@ -79,6 +207,7 @@ THE SOFTWARE.
       <h2 id="title"></h2>
       <div id="summary"></div>
       <div id="rows"></div>
+      <button id="save-game" data-save hidden>Save game</button>
     </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
