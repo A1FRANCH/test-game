@@ -19,7 +19,6 @@ export function firstPerson(
   })
   function syncLock() {
     capture = document.pointerLockElement === canvas
-    canvas.classList.toggle('look', capture)
     if (capture) {
       retry = false
       drag = false
@@ -32,6 +31,7 @@ export function firstPerson(
   function mode(value: boolean) {
     edgeTurn = 0
     requested = value
+    canvas.classList.toggle('look', value)
     retry = false
     drag = false
     if (!value) {

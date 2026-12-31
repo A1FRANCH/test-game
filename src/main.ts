@@ -319,7 +319,7 @@ function boot() {
       )
     }
     for (let i = used; i < tags.length; i++) tags[i].hidden = true
-    document.body.classList.toggle('free', !controls.captured)
+    document.body.classList.toggle('free', !canvas.classList.contains("look"))
     text('cash', balance())
     text('count', 'Pen ' + g.pets.length + '/' + g.capacity())
     if (saved !== g.seen.size) {
