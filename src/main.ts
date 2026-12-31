@@ -87,7 +87,7 @@ function boot() {
       const types = [
         [
           'Normal Bomb',
-          '99% of bombs · Drops your egg and sends you back to the gate.',
+          '99% of bombs · Resets cash, drops your egg and sends you back to the gate.',
         ],
         [
           'Super Bomb',
@@ -322,6 +322,17 @@ function boot() {
       controls.captured ? 'R Show cursor' : 'R Lock mouse · Drag to look',
     )
     el('warning').hidden = !s.warning
+    const alert = el('egg-alert')
+    alert.hidden = !s.rareEggs.length
+    if (!alert.hidden) {
+      const top = s.rareEggs[0]
+      alert.dataset.tier = String(top)
+      const titles = [...new Set(s.rareEggs)].map((t) => {
+        const count = s.rareEggs.filter((v) => v === t).length
+        return tiers[t][0] + ' Egg' + (count > 1 ? ' ×' + count : '')
+      })
+      text('egg-alert', titles.join(' • ') + ' falling!')
+    }
   })
 }
 try {

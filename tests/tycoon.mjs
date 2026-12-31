@@ -161,8 +161,42 @@ try {
   const normalCam = new PerspectiveCamera(),
     normal = game(new Scene(), normalCam, () => {}, log.record)
   normalCam.position.set(-8, 1.68, -15)
-  for (let j = 0; j < 60; j++) normal.tick(0.05)
+  for (let j = 0; j < 60; j++) {
+    normal.tick(0.05)
+    if (log.hits[0]) {
+      assert.equal(normal.cash, 0)
+      break
+    }
+  }
+  assert(normal.cash < 4)
+  assert.equal(normal.pets.length, 1)
   assert.deepEqual(log.hits, [1, 1])
+  const { Box3, Vector3 } = await import('three')
+  const bird = pet(new Scene(), 1)
+  for (let i = 0; i < 60; i++) {
+    bird.animate(i / 60)
+    const size = new Box3()
+      .setFromObject(bird.model, true)
+      .getSize(new Vector3())
+    assert(
+      size.x < 1.6 && size.y < 1.2 && size.z < 1.2,
+      size.toArray().join(','),
+    )
+  }
+  for (const [r, t] of [
+    [0.94, 0],
+    [0.96, 4],
+    [0.99, 5],
+    [0.999, 6],
+  ]) {
+    Math.random = () => r
+    const sim = game(new Scene(), new PerspectiveCamera(), () => {})
+    assert.deepEqual(sim.tick(0.05).rareEggs, t ? [t] : [])
+    Math.random = () => 0.4
+    for (let j = 0; j < 60; j++) sim.tick(0.05)
+    assert.deepEqual(sim.tick(0.05).rareEggs, [])
+  }
+  console.log('PASS sparrow dimensions and all rare egg alerts')
   assert.deepEqual(bombHistory(storage).hits, [1, 1])
   const blocked = bombHistory({
     getItem() {

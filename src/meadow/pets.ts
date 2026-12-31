@@ -176,7 +176,7 @@ export function pet(scene: T.Scene, id: number) {
         motions.push((t) => {
           if (id === 1 || id === 2 || id === 6) {
             const flap = Math.sin(t * (id === 1 ? 12 : 6)) * 0.68
-            wing.scale.set(0.65, 2.15, 1.08)
+            wing.scale.set(0.057, 0.41, 0.25)
             wing.position.x = s * (0.27 + 0.34 * Math.cos(flap))
             wing.position.y = 0.57 + 0.34 * Math.sin(flap)
             wing.rotation.z = s * (flap - Math.PI / 2)
@@ -350,6 +350,7 @@ export function pet(scene: T.Scene, id: number) {
     if (unicorn) spike(gold, 0, 1.422, 0.486, 0.077, 0.422)
     if (dragon) wings()
   }
+  if (id === 1) model.scale.setScalar(0.68)
   const height = [
     1.2, 1.2, 1.21, 1.71, 1.2, 1.32, 1.33, 1.04, 1.48, 1.74, 1.55, 1.2, 1.44,
     2.37,
@@ -375,5 +376,10 @@ export function pet(scene: T.Scene, id: number) {
     for (const motion of motions) motion(time)
     return id !== 3 || hopping
   }
-  return { id, model, height, animate }
+  return {
+    id,
+    model,
+    height: id === 1 ? height * model.scale.y : height,
+    animate,
+  }
 }

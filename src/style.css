@@ -318,3 +318,37 @@ header {
 .bomb-entry strong {
   white-space: nowrap;
 }
+
+#egg-alert {
+  position: absolute;
+  z-index: 2;
+  top: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 94%;
+  box-sizing: border-box;
+  pointer-events: none;
+  padding: 0.35em 0.65em;
+  color: #ffdf66;
+  background: linear-gradient(100deg, #162039ed, #35233cee);
+  border: 2px solid currentColor;
+  border-radius: 16px;
+  box-shadow: 0 5px 18px #07162855;
+  font: 900 clamp(18px, 3.4vw, 48px) / 1.1 system-ui;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.035em;
+  text-shadow: 0 2px 4px #0009;
+}
+#egg-alert[data-tier='5'] {
+  color: #ff91b0;
+}
+#egg-alert[data-tier='6'] {
+  color: #83ffff;
+}
+#egg-alert:has(+ #warning:not([hidden])) {
+  top: auto;
+  bottom: 26%;
+  font-size: clamp(16px, 2vw, 30px);
+}

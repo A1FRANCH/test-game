@@ -77,9 +77,9 @@ export function game(
     sound('blast')
     carried = -1
     slot.visible = false
+    cash = 0
+    payClock = 0
     if (big) {
-      cash = 0
-      payClock = 0
       const best = pets.reduce(
         (a, p, i) => (catalog[p.id][1] > catalog[pets[a].id][1] ? i : a),
         0,
@@ -87,7 +87,7 @@ export function game(
       const lost = pets[best]?.model.name
       release(best)
       say('Super Bomb · Cash reset' + (lost ? ' · Lost ' + lost : ''))
-    } else say('Bomb hit · Back to the gate')
+    } else say('Bomb hit · Cash reset · Back to the gate')
     pos.set(0, 1.68, 1.3)
   }
   const fall = weather(scene, camera, caught, hit)
@@ -128,7 +128,7 @@ export function game(
       cash += income()
     }
     hand.getWorldPosition(tip)
-    const warning = fall(
+    const { warning, rareEggs } = fall(
       dt,
       levels[4],
       tip,
@@ -193,7 +193,7 @@ export function game(
         : zone
           ? 'Line up the spoon · Avoid red rings'
           : arrow + '  Walk through the Catch Zone arch'
-    return { warning, paid, guide: elapsed < until ? notice : guide }
+    return { warning, rareEggs, paid, guide: elapsed < until ? notice : guide }
   }
   return {
     tick,

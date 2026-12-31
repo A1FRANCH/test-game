@@ -114,6 +114,10 @@ export function weather(
       scene.remove(mesh, mark, trail)
       drops.splice(i, 1)
     }
-    return drops.some((d) => d.kind === 'super')
+    const rareEggs = drops
+      .filter((d) => d.id >= 8)
+      .map((d) => d.id >> 1)
+      .sort((a, b) => b - a)
+    return { warning: drops.some((d) => d.kind === 'super'), rareEggs }
   }
 }
