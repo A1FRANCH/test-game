@@ -38,7 +38,7 @@ export const nests = [
   [4, 8],
 ] as const
 export const price = (i: number, l: number) =>
-  Math.round(1.1 * upgrades[i][1] * upgrades[i][2] ** l)
+  Math.round(1.375 * upgrades[i][1] * upgrades[i][2] ** l)
 export const money = (n: number) => '$' + n.toLocaleString('en-US')
 export function odds(luck: number) {
   const a = tiers.map((t, i) => t[1] * (1 + luck * 0.06) ** i)

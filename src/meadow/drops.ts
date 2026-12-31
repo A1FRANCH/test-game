@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { bomb, egg, rainbow, oval } from './models'
+import { superRadius, bomb, egg, rainbow, oval } from './models'
 import { dropKind, rollEgg, tiers, velocity } from './config'
 import { insideZone } from './world'
 const fragment = new T.SphereGeometry(1, 10, 8, 0, Math.PI)
@@ -133,8 +133,9 @@ export function weather(
     const preferredZ = close
       ? T.MathUtils.clamp(pos.z + Math.random() * 6 - 3, -15, -1)
       : -1 - Math.random() * 14
-    const spot =
-      id < 0
+    const spot = big
+      ? floor.position
+      : id < 0
         ? { x: preferredX, z: preferredZ }
         : eggSpot(
             preferredX,
@@ -146,7 +147,7 @@ export function weather(
       return
     }
     const { x, z } = spot
-    mesh.position.set(x, big ? 34 : 12, z)
+    mesh.position.set(x, big ? 34 + superRadius : 12, z)
     const mark = new T.Mesh(ring, id >= 0 ? marks[tier] : danger),
       trail = new T.Mesh(column, id >= 0 ? beam : red)
     mark.position.set(x, 0.092, z)
@@ -206,7 +207,11 @@ export function weather(
         const range = Math.hypot(pos.x - p.x, pos.z - p.z)
         mark.visible = !big
         mark.scale.setScalar(2 * (1 + 0.05 * Math.sin(time * 12)))
-        if (p.y > 0.32 && !(zone && range < 0.78 && p.y <= pos.y + 0.28))
+        if (
+          big
+            ? p.y > superRadius + 1e-8
+            : p.y > 0.32 && !(zone && range < 0.78 && p.y <= pos.y + 0.28)
+        )
           continue
         if (big) blastTime = 0.45
         const flash = new T.Mesh(blast, fire)

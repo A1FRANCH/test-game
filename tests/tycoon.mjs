@@ -86,7 +86,7 @@ try {
     upgrades.map((u) => u[3]),
     [7, 8, 6, 6, 8, 3],
   )
-  assert.equal(price(0, 1), 7425)
+  assert.equal(price(0, 1), 9281)
   assert(walkable(0, 2))
   assert(!walkable(4, 2))
   assert(!walkable(6, 8))
@@ -105,18 +105,23 @@ try {
   const log = bombHistory(storage)
   assert.deepEqual(log.hits, [0, 0])
   const g = game(scene, cam, (e) => events.push(e), log.record)
+  assert.equal(g.hatchSpeed(), 0.2)
+  assert.deepEqual(
+    upgrades.map((_, i) => price(i, 0)),
+    [2063, 344, 550, 825, 1375, 2750],
+  )
   assert.equal(g.income(), 2)
   assert.equal(g.capacity(), 5)
   assert(!g.buy(1))
   assert.equal(g.cash, 0)
   Math.random = () => 0.4
-  for (let j = 0; j < 1600; j++) g.tick(1)
-  assert.equal(g.cash, 3200)
+  for (let j = 0; j < 2000; j++) g.tick(1)
+  assert.equal(g.cash, 4000)
   assert(g.buy(5))
   assert(g.buy(3))
   assert(g.buy(1))
-  assert.equal(g.cash, 65)
-  assert.equal(g.hatchSpeed(), 1.25)
+  assert.equal(g.cash, 81)
+  assert.equal(g.hatchSpeed(), 0.25)
   const frames = (n) => {
     let s
     for (let j = 0; j < n; j++) s = g.tick(0.05)
@@ -167,17 +172,19 @@ try {
   catchOne()
   place(1.65)
   assert.equal(g.reserved(), 2)
+  frames(65)
+  assert.equal(g.reserved(), 2)
   const copy = game(new Scene(), new PerspectiveCamera(), () => {})
   copy.restore(JSON.parse(JSON.stringify(g.snapshot())))
   assert.deepEqual(copy.snapshot(), g.snapshot())
-  frames(65)
+  frames(185)
   assert.equal(g.pets.length, 3)
   assert.equal(g.income(), 6)
   catchOne()
   place(-1.65)
   catchOne()
   place(1.65)
-  frames(65)
+  frames(185)
   assert.equal(g.pets.length, 5)
   catchOne()
   place(-1.65)
@@ -187,7 +194,7 @@ try {
   assert(g.buy(0))
   assert.equal(g.capacity(), 6)
   place(-1.65)
-  frames(65)
+  frames(185)
   assert.equal(g.pets.length, 6)
   console.log(
     'PASS purchases, simultaneous nests, slot reservations and five-pet limit',
@@ -252,6 +259,10 @@ try {
     fall(0.5, 0, new Vector3(), false, 1)
     const floor = area.getObjectByName('Super Bomb danger zone')
     assert(floor.visible)
+    const giant = area.getObjectByName('Super Bomb')
+    assert.equal(giant.position.x, 0)
+    assert.equal(giant.position.z, -8)
+    assert.equal(giant.scale.x, 9)
     const bounds = new Box3().setFromObject(floor)
     assert.equal(bounds.min.x, -9)
     assert.equal(bounds.max.x, 9)

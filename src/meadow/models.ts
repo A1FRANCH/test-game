@@ -168,6 +168,8 @@ const halos = [0xffb021, 0xff2214].map(
       blending: T.AdditiveBlending,
     }),
 )
+export const superScale = 9
+export const superRadius = 0.34 * superScale
 export function bomb(scene: T.Scene, big: boolean) {
   const group = new T.Group()
   scene.add(group)
@@ -177,6 +179,9 @@ export function bomb(scene: T.Scene, big: boolean) {
   shape(group, body, spark, 0.09, 0.59, 0, 0.064, 0.064, 0.064)
   const glow = shape(group, body, halos[Number(big)], 0.09, 0.59, 0)
   glow.castShadow = false
-  if (big) group.scale.setScalar(1.8)
+  if (big) {
+    group.name = 'Super Bomb'
+    group.scale.setScalar(superScale)
+  }
   return { group, glow }
 }

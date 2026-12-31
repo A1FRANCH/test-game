@@ -75,7 +75,8 @@ export function game(
   const capacity = () => 5 + levels[0],
     income = () =>
       pets.reduce((sum, p) => sum + (p === held ? 0 : catalog[p.id][1]), 0)
-  const hatchSpeed = () => 1 + levels[3] * 0.25
+  // Keep saved nest progress in the same units while slowing incubation.
+  const hatchSpeed = () => (1 + levels[3] * 0.25) / 5
   const reserved = () => jobs.filter(Boolean).length
   function say(text: string) {
     notice = text
