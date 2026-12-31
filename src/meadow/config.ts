@@ -1,11 +1,11 @@
 export const tiers = [
-  ['Common', 47.5, 4, 0xffffff],
-  ['Uncommon', 27, 7, 0x54e88b],
-  ['Rare', 15, 12, 0x389bff],
-  ['Epic', 8, 18, 0xae48ff],
-  ['Legendary', 1.5, 25, 0xffb324],
-  ['Mythic', 0.75, 35, 0xff3571],
-  ['Godly', 0.25, 50, 0x52ffff],
+  ['Common', 47.5, 4 / 1.75, 0xffffff],
+  ['Uncommon', 27, 7 / 1.75, 0x54e88b],
+  ['Rare', 15, 12 / 1.75, 0x389bff],
+  ['Epic', 8, 18 / 1.75, 0xae48ff],
+  ['Legendary', 1.5, 25 / 1.75, 0xffb324],
+  ['Mythic', 0.75, 35 / 1.75, 0xff3571],
+  ['Godly', 0.25, 50 / 1.75, 0x52ffff],
 ] as const
 export const catalog = [
   ['Cube Chick', 2],
@@ -38,18 +38,19 @@ export const nests = [
   [4, 8],
 ] as const
 export const price = (i: number, l: number) =>
-  Math.round(upgrades[i][1] * upgrades[i][2] ** l)
+  Math.round(1.1 * upgrades[i][1] * upgrades[i][2] ** l)
 export const money = (n: number) => '$' + n.toLocaleString('en-US')
 export function odds(luck: number) {
   const a = tiers.map((t, i) => t[1] * (1 + luck * 0.06) ** i)
   const sum = a.reduce((x, y) => x + y, 0)
   return a.map((x) => (100 * x) / sum)
 }
+export const split = [55,60,65,65,70,70,75]
 export function rollEgg(luck: number, random = Math.random) {
   let r = random() * 100
   const t = odds(luck).findIndex((w) => (r -= w) < 0)
   const i = t < 0 ? 6 : t
-  return 2 * i + Number(random() >= (i === 6 ? 0.8 : 0.5))
+  return 2 * i + Number(random() >= split[i]/100)
 }
 export const dropKind = (random = Math.random) =>
   random() < 0.22 ? (random() < 0.01 ? 'super' : 'bomb') : 'egg'

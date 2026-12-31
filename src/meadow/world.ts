@@ -203,6 +203,30 @@ export function meadow(scene: T.Scene) {
       ).rotation.x = 1.57 + rand() * 0.09
   }
 }
+export const buyer={x:4.15,z:3.66}
+export function trader(scene:T.Scene){
+const g=new T.Group()
+g.position.set(buyer.x,0,buyer.z)
+g.rotation.y=-.67
+scene.add(g)
+const skin=0xc88353, navy=0x203356
+for(const s of [-1,1]){
+box(g,navy,s*.138,.37,0,.23,.68,.23)
+oval(g,0x693917,s*.138,.12,.066,.154,.114,.203)
+oval(g,0x168376,s*.335,1,0,.101,.284,.13)
+oval(g,skin,s*.335,.767,.041,.096,.133,.106)
+}
+oval(g,0x168376,0,.953,0,.328,.459,.214)
+box(g,navy,0,.94,.164,.415,.493,.11)
+oval(g,skin,0,1.544,.006,.269,.3,.257)
+for(const s of [-1,1]){
+oval(g,navy,s*.097,1.567,.245,.027,.036,.015)
+oval(g,0x532d19,s*.057,1.44,.241,.072,.033,.029).rotation.z=-s*.27
+}
+oval(g,0xffb539,0,1.773,0,.399,.048,.367)
+oval(g,0xd68931,0,1.823,0,.251,.158,.244)
+oval(g,0xffcc3d,0,.984,.225,.09,.09,.023)
+}
 export const insideZone = (x: number, z: number) =>
   Math.abs(x) <= 9 && z <= 0 && z >= -16
 export function walkable(x: number, z: number) {
@@ -210,7 +234,7 @@ export function walkable(x: number, z: number) {
   if (z < -0.75) return Math.abs(x) < 8.72
   if (z < 2.48) return Math.abs(x) < 1.43
   return (
-    Math.abs(x) < 5.56 &&
+    Math.abs(x) < 5.56 && Math.hypot(x-buyer.x,z-buyer.z)>.59 &&
     nests.every(([a, b]) => Math.hypot(a - x, b - z) > 0.76)
   )
 }

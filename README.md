@@ -1,11 +1,11 @@
 # Catch Egg or Bomb
 
-Sky Egg Rescue now starts with one Cube Chick in a five-slot pen. Walk through the striped arch, line up the spoon with an egg ring until it turns mint, then return to an open nest. Each egg reserves one pet slot until it hatches. The small timer follows the egg. Every pet pays once a second, including duplicates. Menus pause the game. Progress lasts for the browser session and resets on reload.
+Sky Egg Rescue now starts with one Cube Chick in a five-slot pen. Walk through the striped arch, line up the spoon with an egg ring until it turns mint, then return to an open nest. Each egg reserves one pet slot until it hatches. The small timer follows the egg. Every pet pays once a second, including duplicates. Menus pause the game. Use Save to store a checkpoint in this browser for the current site. Reloading restores the latest manual save. M opens music and individual rare egg alerts. Settings persist separately.
 
 - WASD or arrows walk. Space jumps. Move the mouse to look. If the browser releases mouse lock, click the game to recapture it. In embedded previews that deny lock, select Play fullscreen to keep chat out of the way. Move a short distance from center to look, return to center to stop, use I/J/K/L to look with the keyboard, or press R for a free cursor. R switches between mouse capture and a visible cursor with drag look. Escape pauses or releases capture.
 - 1 stows or equips the spoon without dropping its egg. Q discards your carried egg anywhere, even with the spoon stowed. E places one egg at the closest free unlocked nest within reach.
 - U opens Upgrades Shop. Buy walk speed, pet capacity (5–12), reach, hatch speed, luck and extra nests (1–4). Hatch speed applies to active nests. Luck weights each successive tier by another factor of 1 + 0.06 × level, then normalizes the odds.
-- F opens Pets Manager to see individual earnings and release pets after confirmation. G opens the Pet Index with current rarity odds, hatch durations and discovered pets. Undiscovered names and earnings stay hidden behind question marks until the first hatch.
+- F opens Pets Manager to see individual earnings and pick up a pet. Carry it to the buyer by the right fence and press E to sell for 30 seconds of earnings, or use F to put it back. A carried pet keeps its slot and pauses earning. G opens the Pet Index with current rarity odds, hatch durations and discovered pets. Undiscovered names and earnings stay hidden behind question marks until the first hatch.
 - B opens the Bomb Index. It records actual hits, not avoided explosions, starting with this version. These counts and discovered species persist across reloads when browser storage is available. Super Bombs are 1% of bombs. Eggs already falling continue, but new eggs pause until the last Super Bomb detonates. Outside warnings, one in five egg rolls is skipped.
 - Red rings mark bombs. A regular hit wipes your cash and sends you to the gate without your carried egg. A banner tracks falling Legendary, Mythic and Godly eggs until caught or landed. Evacuate the yellow floor before a Super Bomb detonates to keep your cash and highest earner.
 
@@ -30,4 +30,4 @@ Run npm run build for strict TypeScript and single-file production packaging. Ru
 - src/core provides the renderer, camera, controls and movement.
 - src/meadow/config.ts defines odds, species, rates and upgrade pricing. game.ts owns the pen, cash, hatching, damage and purchases. drops.ts handles the falling items and impact tests.
 - world.ts builds the arena and collision bounds. models.ts and pets.ts contain reusable geometry, materials and animation.
-- src/main.ts maps the simulation to the HUD, world labels and dialogs. src/audio.ts generates short effects after a user gesture.
+- src/main.ts maps the simulation to the HUD, world labels and dialogs. src/audio.ts generates music and short effects after a user gesture.

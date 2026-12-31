@@ -43,7 +43,7 @@ THE SOFTWARE.
           <button id="fullscreen">Play fullscreen</button>
         <button data-tab="index">Pet Index · G</button>
         <button data-tab="bombs">Bomb Index · B</button>
-        <aside>
+        <button data-tab="settings">Settings · M</button><button data-save>Save</button><aside>
           WASD or arrows · Walk &nbsp; Space · Jump<br />Mouse · Look &nbsp; R ·
           Cursor &nbsp; E · Place egg &nbsp; Q · Drop egg
         </aside>
@@ -53,11 +53,11 @@ THE SOFTWARE.
       <div id="labels"></div>
       <header>
         <button id="cash" data-tab="pets"></button><b id="count"></b
-        ><button data-tab="shop">Upgrades Shop · U</button
-        ><button data-tab="pets">Pets Manager · F</button
+        ><button data-tab="shop">Upgrades · U <span id="badge" hidden></span></button
+        ><button data-tab="pets">Pets · F</button
         ><button data-tab="index">Pet Index · G</button
         ><button data-tab="bombs">Bomb Index · B</button>
-      </header>
+      <button data-tab="settings">Settings · M</button><button data-save>Save</button></header>
       <div id="egg-alert" role="status" aria-live="polite" hidden></div>
       <div id="warning" hidden role="alert">EVACUATE CATCH ZONE</div>
       <div id="dot"></div>
@@ -67,7 +67,7 @@ THE SOFTWARE.
         Space Jump &nbsp; Esc Pause
       </footer>
     </section>
-    <dialog aria-labelledby="title">
+    <output id="saved" hidden></output><dialog aria-labelledby="title">
       <button id="close" aria-label="Close">×</button>
       <h2 id="title"></h2>
       <div id="summary"></div>

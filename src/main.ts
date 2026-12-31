@@ -4,7 +4,8 @@ import { Vector3 } from 'three'
 import { viewport } from './core/viewport'
 import { firstPerson } from './core/firstPerson'
 import { game } from './meadow/game'
-import { walkable } from './meadow/world'
+import {portrait} from './meadow/portrait'
+import { buyer,walkable } from './meadow/world'
 import {
   tiers,
   catalog,
@@ -12,9 +13,9 @@ import {
   upgrades,
   price,
   money,
-  odds,
+  odds,split,
 } from './meadow/config'
-import { enableAudio, playSound } from './audio'
+import { enableAudio, playSound,music } from './audio'
 const el = (id: string) => document.getElementById(id)!
 const canvas = document.querySelector('canvas')!,
   menu = document.querySelector('main')!,
@@ -26,8 +27,26 @@ function boot() {
   const { scene, camera, run } = viewport(canvas)
   const bombs = bombHistory()
   const g = game(scene, camera, playSound, bombs.record)
-  const controls = firstPerson(canvas, camera, () => {
-    text('start', 'Resume →')
+const saveKey='sky-egg-rescue:game:v1',prefKey=saveKey+':preferences'
+ const prefs=[true,true,true,true]
+ let toast=0
+ function message(s:string){
+ text('saved',s)
+ el('saved').hidden=false
+ clearTimeout(toast)
+ toast=window.setTimeout(()=>el('saved').hidden=true,2600)
+ }
+ try{
+ const data=localStorage.getItem(saveKey)
+ if(data){g.restore(JSON.parse(data));text('start','Continue →')}
+ const options=JSON.parse(localStorage.getItem(prefKey)??'[]')
+ prefs.forEach((_,i)=>{if(typeof options[i]==='boolean')prefs[i]=options[i]})
+ }catch{message('Could not load stored game or settings')}
+ document.querySelectorAll<HTMLElement>('[data-save]').forEach(btn=>btn.onclick=()=>{
+ try{localStorage.setItem(saveKey,JSON.stringify(g.snapshot()));message('Game saved in this browser')}catch{message('Save failed · Check browser storage')}
+ })
+ const controls = firstPerson(canvas, camera, () => {
+    music(false);text('start', 'Resume →')
     menu.hidden = false
     el('hud').hidden = true
     document.body.classList.remove('free')
@@ -36,7 +55,7 @@ function boot() {
     resume = false,
     lock = false
   const titles: Record<string, string> = {
-    shop: 'Upgrades Shop',
+settings:'Settings',shop: 'Upgrades Shop',
     pets: 'Pets Manager',
     index: 'Pet Index',
     bombs: 'Bomb Index',
@@ -75,7 +94,8 @@ function boot() {
       if (color) {
         const dot = document.createElement('i')
         dot.style.backgroundColor = '#' + color.toString(16).padStart(6, '0')
-        item.append(dot)
+if(color===tiers[6][3])dot.className='rainbow'
+ item.append(dot)
       }
       const info = document.createElement('div'),
         small = document.createElement('small')
@@ -86,7 +106,23 @@ function boot() {
       rows.append(item)
       return item
     }
-    if (tab === 'bombs') {
+if(tab==='settings'){
+ text('summary','Music and egg alerts · Super Bomb warnings stay on')
+ ;['Background music','Legendary eggs','Mythic eggs','Godly eggs'].forEach((label,i)=>{
+ const item=row(label,i?'Show falling egg announcement':'Game effects stay on')
+ const btn=document.createElement('button')
+ const render=()=>{btn.textContent=prefs[i]?'On':'Off';btn.setAttribute('aria-pressed',String(prefs[i]))}
+ render()
+ btn.onclick=()=>{
+ prefs[i]=!prefs[i]
+ render()
+ if(i===0){enableAudio();music(prefs[0])}
+ try{localStorage.setItem(prefKey,JSON.stringify(prefs))}catch{text('summary','Settings apply this session only')}
+ }
+ item.append(btn)
+ })
+ }
+ if (tab === 'bombs') {
       text(
         'summary',
         bombs.hits.filter((n) => n > 0).length +
@@ -137,21 +173,25 @@ function boot() {
         const i = id >> 1,
           t = tiers[i],
           chance = Number(odds(g.levels[4])[i].toFixed(3))
-        const split =
-          i === 6 ? (id === 12 ? ' · 80% of Godly' : ' · 20% of Godly') : ''
+        const within=' · '+(id%2?100-split[i]:split[i])+'% within tier'
         const item = row(
           g.seen.has(id) ? name + ' ✓' : '?',
           t[0] +
             ' · ' +
             chance +
             '%' +
-            split +
+            within +
             ' · ' +
             Number((t[2] / g.hatchSpeed()).toFixed(1)) +
             's',
           t[3],
         )
-        const rateTag = document.createElement('strong')
+        if(g.seen.has(id)){
+ const img=document.createElement('img')
+ img.alt=name
+ try{img.src=portrait(id);item.firstElementChild?.replaceWith(img)}catch{img.remove()}
+ }
+ const rateTag = document.createElement('strong')
         rateTag.textContent = g.seen.has(id)
           ? money(rate) + '/s'
           : 'Undiscovered'
@@ -168,16 +208,13 @@ function boot() {
             t[3],
           )
         const btn = document.createElement('button')
-        btn.textContent = 'Release'
-        item.append(btn)
-        btn.onclick = () => {
-          btn.textContent = 'Confirm release'
-          btn.onclick = () => {
-            g.release(i)
-            showRows()
-          }
-        }
-      })
+        const held=g.held===g.pets[i]
+ btn.textContent=held?'Put back':'Pick up'
+ btn.disabled=(!held&&!!g.held)||g.carried>=0
+ item.append(btn)
+ btn.onclick=()=>{g.pickup(i);dialog.close()}
+ })
+ if(g.pets.length)text('summary',g.carried>=0?'Place or drop your egg before picking up a pet.':'Carry a pet to the buyer and press E to sell for 30 seconds of income. Carried pets pause earnings.')
     }
   }
   function open(name: string) {
@@ -203,6 +240,7 @@ function boot() {
   let fullscreenBlocked = false
   function startGame() {
     enableAudio()
+music(prefs[0])
     menu.hidden = true
     el('hud').hidden = false
     controls.start()
@@ -220,7 +258,7 @@ function boot() {
   window.addEventListener('keydown', (e) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
     const target = (
-      { KeyB: 'bombs', KeyG: 'index', KeyU: 'shop', KeyF: 'pets' } as Record<
+      { KeyM:'settings',KeyB: 'bombs', KeyG: 'index', KeyU: 'shop', KeyF: 'pets' } as Record<
         string,
         string
       >
@@ -229,7 +267,7 @@ function boot() {
       target &&
       (controls.active ||
         dialog.open ||
-        target === 'bombs' ||
+        target === 'settings'||target === 'bombs' ||
         target === 'index')
     ) {
       open(target)
@@ -305,7 +343,8 @@ function boot() {
     used = 0
     tag(0, 3.91, 0, 'CATCH ZONE', 'zone')
     tag(0, 3, 10.8, 'YOUR PEN', 'zone')
-    nests.forEach(([x, z], i) => {
+tag(buyer.x,2.12,buyer.z,g.held?'PET BUYER · '+money(g.offer()):'PET BUYER','zone')
+ nests.forEach(([x, z], i) => {
       const job = g.jobs[i],
         locked = i > g.levels[5]
       const caption = job
@@ -319,6 +358,7 @@ function boot() {
       tag(x, job ? 0.91 : 0.55, z, caption, locked ? 'locked' : 'nest')
     })
     for (const p of g.pets) {
+if(p===g.held)continue
       const v = p.model.position,
         [name, rate] = catalog[p.id]
       tag(
@@ -332,7 +372,14 @@ function boot() {
     }
     for (let i = used; i < tags.length; i++) tags[i].hidden = true
     document.body.classList.toggle('free', !canvas.classList.contains('look'))
-    text('cash', balance())
+const affordable=upgrades.filter((u,i)=>g.levels[i]<u[3]&&price(i,g.levels[i])<=g.cash).length
+ const badge=el('badge')
+ if(badge.textContent!=='! '+affordable){
+ badge.hidden=!affordable
+ text('badge','! '+affordable)
+ if(affordable)badge.animate([{boxShadow:'0 0 0 0 #ff3455'},{boxShadow:'0 0 0 14px transparent'}],{duration:650,iterations:2})
+ }
+ text('cash', balance())
     text('count', 'Pen ' + g.pets.length + '/' + g.capacity())
     if (saved !== g.seen.size) {
       saved = g.seen.size
@@ -345,7 +392,7 @@ function boot() {
     text('guide', s.guide)
     text(
       'spoon',
-      '1 · ' +
+g.held?g.held.model.name+' · F Put back': '1 · ' +
         (g.equipped ? 'Silver spoon' : 'Stowed') +
         '  /  ' +
         (g.carried < 0 ? 'Empty' : tiers[g.carried >> 1][0] + ' egg · Q Drop'),
@@ -362,6 +409,7 @@ function boot() {
     )
     el('warning').hidden = !s.warning
     const alert = el('egg-alert')
+s.rareEggs=s.rareEggs.filter(i=>prefs[i-3])
     alert.hidden = !s.rareEggs.length
     if (!alert.hidden) {
       const top = s.rareEggs[0]

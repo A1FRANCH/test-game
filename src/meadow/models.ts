@@ -1,3 +1,4 @@
+import {tiers} from './config'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
@@ -64,8 +65,15 @@ for (let i = 0; i < vertices.count; i++) {
   )
 }
 shell.computeVertexNormals()
+const hues = new T.Float32BufferAttribute(new Float32Array(vertices.count*3),3)
+for(let i=0;i<vertices.count;i++){
+ const c=new T.Color().setHSL((1-vertices.getY(i))*0.46,1,0.55)
+ hues.setXYZ(i,c.r,c.g,c.b)
+}
+shell.setAttribute('color',hues)
+export const rainbow = new T.MeshStandardMaterial({vertexColors:true,roughness:0.25,side:T.DoubleSide})
 export function egg(parent: T.Object3D, color: number) {
-  return shape(parent, shell, color, 0, 0, 0, 0.19, 0.26, 0.19)
+  return shape(parent, shell, color===tiers[6][3]?rainbow:color, 0, 0, 0, 0.19, 0.26, 0.19)
 }
 export function spoon(camera: T.Camera) {
   const hand = new T.Group()
