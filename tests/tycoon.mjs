@@ -9,9 +9,26 @@ const server = await createServer({
 const load = (name) => server.ssrLoadModule('/src/meadow/' + name + '.ts')
 const random = Math.random
 try {
-  const { game } = await load('game'),
-    { pet } = await load('pets'),
-    { walkable } = await load('world')
+  const { game } = await load('game')
+  const { eggSpot } = await load('drops')
+  for (const [x, z] of [
+    [-8, -15],
+    [8, -1],
+    [0, -5],
+  ]) {
+    const occupied = []
+    for (let i = 0; i < 8; i++) {
+      const p = eggSpot(x, z, occupied)
+      assert(p && Math.abs(p.x) <= 8 && p.z >= -15 && p.z <= -1)
+      assert(occupied.every((q) => Math.hypot(p.x - q.x, p.z - q.z) >= 1.65))
+      occupied.push(p)
+    }
+    occupied.shift()
+    assert.deepEqual(eggSpot(x, z, occupied), { x, z })
+  }
+  console.log('PASS repeated egg positions and reuse after landing')
+  const { pet } = await load('pets')
+  const { walkable } = await load('world')
   const { catalog, tiers, rollEgg, price, odds, dropKind, velocity, upgrades } =
     await load('config')
   assert.deepEqual(odds(0), [45, 27, 15, 8, 3.75, 1, 0.25])
@@ -107,7 +124,19 @@ try {
   }
   function catchOne() {
     cam.position.set(0, 1.68, -6)
-    for (let j = 0; j < 65 && g.carried < 0; j++) g.tick(0.05)
+    for (let j = 0; j < 65 && g.carried < 0; j++) {
+      // Follow the oldest active landing ring with the spoon.
+      const ring = scene.children.find(
+        (m) => m.geometry?.type === 'RingGeometry' && m.position.y === 0.092,
+      )
+      if (ring)
+        cam.position.set(
+          ring.position.x - 0.04,
+          1.68,
+          Math.min(-1, ring.position.z + 0.93),
+        )
+      g.tick(0.05)
+    }
     assert.equal(g.carried, 0)
   }
   function place(x) {

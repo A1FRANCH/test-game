@@ -11,25 +11,45 @@ export function firstPerson(
     yaw = camera.rotation.y,
     pitch = camera.rotation.x
   const keys = new Set<string>()
+  let requested = false,
+    retry = false
+  let edgeTurn = 0
+  canvas.addEventListener('mouseleave', () => {
+    edgeTurn = 0
+  })
+  function syncLock() {
+    capture = document.pointerLockElement === canvas
+    canvas.classList.toggle('look', capture)
+    if (capture) {
+      retry = false
+      drag = false
+      if (!active || !requested) document.exitPointerLock()
+    } else if (active && requested) {
+      retry = true
+      requested = false
+    }
+  }
   function mode(value: boolean) {
-    capture = value
+    edgeTurn = 0
+    requested = value
+    retry = false
     drag = false
-    canvas.classList.toggle('look', value)
     if (!value) {
       if (document.pointerLockElement === canvas) document.exitPointerLock()
       return
     }
     try {
-      canvas.requestPointerLock?.()?.catch(() => {})
+      if (!canvas.requestPointerLock) {
+        syncLock()
+        return
+      }
+      canvas.requestPointerLock()?.catch(syncLock)
     } catch {
-      /* Free look in embedded browsers */
+      syncLock()
     }
   }
-  document.addEventListener('pointerlockchange', () => {
-    if (document.pointerLockElement === canvas) {
-      if (!active || !capture) document.exitPointerLock()
-    } else if (capture && active) mode(false)
-  })
+  document.addEventListener('pointerlockchange', syncLock)
+  document.addEventListener('pointerlockerror', syncLock)
   function stop() {
     active = false
     keys.clear()
@@ -42,7 +62,12 @@ export function firstPerson(
     }
   })
   document.addEventListener('mousemove', (e) => {
-    if (!active || (!capture && !drag)) return
+    if (!active || (!capture && !drag && !retry)) return
+    if (retry) {
+      const x = (e.clientX / window.innerWidth) * 2 - 1
+      edgeTurn =
+        Math.sign(x) * MathUtils.clamp((Math.abs(x) - 0.7) / 0.22, 0, 1)
+    }
     const scale = document.pointerLockElement === canvas ? 0.0024 : 0.005
     yaw -= e.movementX * scale
     pitch = MathUtils.clamp(pitch - e.movementY * scale, -1.35, 1.3)
@@ -50,10 +75,14 @@ export function firstPerson(
   })
   canvas.onpointerdown = (e) => {
     if (active && !capture && e.button === 0) {
+      if (retry) mode(true)
       drag = true
-      canvas.setPointerCapture(e.pointerId)
+      if (!requested) canvas.setPointerCapture(e.pointerId)
     }
   }
+  window.addEventListener('pointerup', () => {
+    drag = false
+  })
   canvas.onlostpointercapture = () => {
     drag = false
   }
@@ -64,7 +93,7 @@ export function firstPerson(
     if (e.repeat) return
     if (e.code === 'KeyR') {
       canvas.focus()
-      mode(!capture)
+      mode(!capture && !retry)
     }
     if (e.code === 'Escape') {
       stop()
@@ -79,6 +108,11 @@ export function firstPerson(
     speed: number,
     allowed: (x: number, z: number) => boolean,
   ) {
+    // Some embedded previews reject Pointer Lock. Allow continuous turns before the cursor reaches the edge.
+    if (retry && edgeTurn) {
+      yaw -= edgeTurn * dt * 2.4
+      camera.rotation.set(pitch, yaw, 0, 'YXZ')
+    }
     const x = down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft'),
       z = down('KeyS', 'ArrowDown') - down('KeyW', 'ArrowUp')
     const step = (speed * dt) / Math.max(1, Math.hypot(x, z)),
@@ -98,7 +132,10 @@ export function firstPerson(
       return active
     },
     get captured() {
-      return capture
+      return capture && requested
+    },
+    get retryLock() {
+      return retry
     },
     start(lock = true) {
       active = true

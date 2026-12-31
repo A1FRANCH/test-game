@@ -19,6 +19,27 @@ const ready = light(0x00ffcd),
 const marks = tiers.map((t) => light(t[3])),
   blast = new T.SphereGeometry(1, 18, 12),
   fire = light(0xff7024, 0.55)
+// Keep the preferred drop when possible, even on clamped edges.
+export function eggSpot(
+  x: number,
+  z: number,
+  occupied: readonly { x: number; z: number }[],
+) {
+  const clear = (a: number, b: number) =>
+    occupied.every((p) => Math.hypot(p.x - a, p.z - b) >= 1.65)
+  if (clear(x, z)) return { x, z }
+  let best: { x: number; z: number } | undefined,
+    distance = Infinity
+  for (let a = -8; a <= 8; a += 2)
+    for (let b = -15; b <= -1; b += 2) {
+      const d = Math.hypot(x - a, z - b)
+      if (d < distance && clear(a, b)) {
+        distance = d
+        best = { x: a, z: b }
+      }
+    }
+  return best
+}
 export function weather(
   scene: T.Scene,
   camera: T.Camera,
@@ -27,7 +48,7 @@ export function weather(
 ) {
   const pos = camera.position
   const flashes: { mesh: T.Mesh; age: number; radius: number }[] = []
-  const drops: ReturnType<typeof spawn>[] = []
+  const drops: NonNullable<ReturnType<typeof spawn>>[] = []
   let next = 0,
     time = 0
   function spawn(luck: number) {
@@ -39,12 +60,25 @@ export function weather(
     const mesh = hazard?.group ?? egg(scene, tiers[tier][3])
     if (id >= 0) mesh.scale.multiplyScalar(1.43)
     const close = insideZone(pos.x, pos.z) && Math.random() < 0.68
-    const x = close
+    const preferredX = close
       ? T.MathUtils.clamp(pos.x + Math.random() * 6 - 3, -8, 8)
       : Math.random() * 16 - 8
-    const z = close
+    const preferredZ = close
       ? T.MathUtils.clamp(pos.z + Math.random() * 6 - 3, -15, -1)
       : -1 - Math.random() * 14
+    const spot =
+      id < 0
+        ? { x: preferredX, z: preferredZ }
+        : eggSpot(
+            preferredX,
+            preferredZ,
+            drops.filter((d) => d.id >= 0).map((d) => d.mesh.position),
+          )
+    if (!spot) {
+      scene.remove(mesh)
+      return
+    }
+    const { x, z } = spot
     mesh.position.set(x, big ? 34 : 12, z)
     const mark = new T.Mesh(ring, id >= 0 ? marks[tier] : danger),
       trail = new T.Mesh(column, id >= 0 ? beam : red)
@@ -63,7 +97,8 @@ export function weather(
     time += dt
     next -= dt
     if (next <= 0) {
-      drops.push(spawn(luck))
+      const drop = spawn(luck)
+      if (drop) drops.push(drop)
       next = 0.5
     }
     for (let i = flashes.length - 1; i >= 0; i--) {

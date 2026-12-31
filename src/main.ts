@@ -42,6 +42,17 @@ function boot() {
     bombs: 'Bomb Index',
   }
   const balance = () => money(g.cash) + '  ·  +' + money(g.income()) + '/s'
+  const discoveryKey = 'sky-egg-rescue:discovered:v1'
+  try {
+    const ids: unknown = JSON.parse(localStorage.getItem(discoveryKey) ?? '[]')
+    if (Array.isArray(ids))
+      for (const id of ids)
+        if (Number.isInteger(id) && id >= 0 && id < catalog.length)
+          g.seen.add(id)
+  } catch {
+    /* Session only */
+  }
+  let saved = g.seen.size
   function showRows() {
     text('title', titles[tab])
     text(
@@ -129,7 +140,7 @@ function boot() {
         const split =
           i === 6 ? (id === 12 ? ' · 80% of Godly' : ' · 20% of Godly') : ''
         const item = row(
-          name + (g.seen.has(id) ? ' ✓' : ''),
+          g.seen.has(id) ? name + ' ✓' : '?',
           t[0] +
             ' · ' +
             chance +
@@ -141,7 +152,9 @@ function boot() {
           t[3],
         )
         const rateTag = document.createElement('strong')
-        rateTag.textContent = money(rate) + '/s'
+        rateTag.textContent = g.seen.has(id)
+          ? money(rate) + '/s'
+          : 'Undiscovered'
         item.append(rateTag)
       })
     if (tab === 'pets') {
@@ -173,7 +186,7 @@ function boot() {
       return
     }
     resume = controls.active
-    lock = controls.captured
+    lock = controls.captured || controls.retryLock
     controls.stop()
     tab = name
     showRows()
@@ -309,6 +322,14 @@ function boot() {
     document.body.classList.toggle('free', !controls.captured)
     text('cash', balance())
     text('count', 'Pen ' + g.pets.length + '/' + g.capacity())
+    if (saved !== g.seen.size) {
+      saved = g.seen.size
+      try {
+        localStorage.setItem(discoveryKey, JSON.stringify([...g.seen]))
+      } catch {
+        /* Session only */
+      }
+    }
     text('guide', s.guide)
     text(
       'spoon',
@@ -319,7 +340,11 @@ function boot() {
     )
     text(
       'cursor',
-      controls.captured ? 'R Show cursor' : 'R Lock mouse · Drag to look',
+      controls.captured
+        ? 'R Show cursor'
+        : controls.retryLock
+          ? 'Move near sides to turn · Click to lock · R Cursor'
+          : 'R Lock mouse · Drag to look',
     )
     el('warning').hidden = !s.warning
     const alert = el('egg-alert')

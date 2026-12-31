@@ -2,11 +2,11 @@
 
 Sky Egg Rescue now starts with one Cube Chick in a five-slot pen. Walk through the striped arch, line up the spoon with an egg ring until it turns mint, then return to an open nest. Each egg reserves one pet slot until it hatches. The small timer follows the egg. Every pet pays once a second, including duplicates. Menus pause the game. Progress lasts for the browser session and resets on reload.
 
-- WASD or arrows walk. Space jumps. Move the mouse to look. R switches between mouse capture and a visible cursor with drag look. Escape pauses or releases capture.
+- WASD or arrows walk. Space jumps. Move the mouse to look. If the browser releases mouse lock, click the game to recapture it. In embedded previews that deny lock, keep the mouse near either side to keep turning, or press R for a free cursor. R switches between mouse capture and a visible cursor with drag look. Escape pauses or releases capture.
 - 1 stows or equips the spoon without dropping its egg. E places one egg at the closest free unlocked nest within reach.
 - U opens Upgrades Shop. Buy walk speed, pet capacity (5–12), reach, hatch speed, luck and extra nests (1–4). Hatch speed applies to active nests. Luck weights each successive tier by another factor of 1 + 0.06 × level, then normalizes the odds.
-- F opens Pets Manager to see individual earnings and release pets after confirmation. G opens the Pet Index with current rarity odds, hatch durations and discovered pets.
-- B opens the Bomb Index. It records actual hits, not avoided explosions, starting with this version. Only these counts persist across reloads when browser storage is available. Super Bombs are 1% of bombs.
+- F opens Pets Manager to see individual earnings and release pets after confirmation. G opens the Pet Index with current rarity odds, hatch durations and discovered pets. Undiscovered names and earnings stay hidden behind question marks until the first hatch.
+- B opens the Bomb Index. It records actual hits, not avoided explosions, starting with this version. These counts and discovered species persist across reloads when browser storage is available. Super Bombs are 1% of bombs.
 - Red rings mark bombs. A regular hit wipes your cash and sends you to the gate without your carried egg. A banner tracks falling Legendary, Mythic and Godly eggs until caught or landed. Evacuate the yellow floor before a Super Bomb detonates to keep your cash and highest earner.
 
 ## Developing

@@ -2,6 +2,56 @@ import * as T from 'three'
 import { box, oval, shape } from './models'
 import { nests } from './config'
 
+function treeLine(scene: T.Scene, rand: () => number) {
+  const spots: [number, number][] = []
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 8; i++)
+      spots.push([side * (10.1 + rand() * 0.7), -1 - i * 2.14])
+    for (let i = 0; i < 3; i++) spots.push([side * (4.3 + 2.2 * i), 1.25])
+  }
+  for (let i = -4; i <= 4; i++) spots.push([i * 2.17, -17.4 - rand() * 0.7])
+  const trunks = new T.InstancedMesh(
+    new T.CylinderGeometry(0.14, 0.31, 1, 10),
+    new T.MeshStandardMaterial({ color: 0x795035 }),
+    spots.length,
+  )
+  const crowns = new T.InstancedMesh(
+    new T.SphereGeometry(1, 14, 10),
+    new T.MeshStandardMaterial({ roughness: 0.87 }),
+    spots.length * 4,
+  )
+  const part = new T.Object3D()
+  spots.forEach(([x, z], i) => {
+    const h = 3.4 + rand() * 2.1
+    part.position.set(x, h * 0.37, z)
+    part.scale.set(1, h * 0.74, 1)
+    part.updateMatrix()
+    trunks.setMatrixAt(i, part.matrix)
+    for (let j = 0; j < 4; j++) {
+      const a = i * 2.4 + j * 2.094,
+        r = j === 3 ? 0 : 0.64,
+        w = 1 + rand() * 0.35
+      part.position.set(
+        x + Math.cos(a) * r,
+        h * (j === 3 ? 0.93 : 0.65),
+        z + Math.sin(a) * r,
+      )
+      part.scale.set(w, w * 1.28, w)
+      part.updateMatrix()
+      crowns.setMatrixAt(i * 4 + j, part.matrix)
+      crowns.setColorAt(
+        i * 4 + j,
+        new T.Color([0x296244, 0x397943, 0x56943e, 0x78aa45][j]).multiplyScalar(
+          0.8 + rand() * 0.35,
+        ),
+      )
+    }
+  })
+  for (const m of [trunks, crowns]) {
+    m.castShadow = m.receiveShadow = true
+    scene.add(m)
+  }
+}
 export function meadow(scene: T.Scene) {
   scene.background = new T.Color(0x85cef1)
   scene.fog = new T.FogExp2(0xd5e8dc, 0.025)
@@ -79,6 +129,7 @@ export function meadow(scene: T.Scene) {
     )
   }
   scene.add(grass)
+  treeLine(scene, rand)
   // Red timber barn east of the gate
   const barn = new T.Group()
   barn.position.set(15, 0, -12)
