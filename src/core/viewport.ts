@@ -27,8 +27,7 @@ export function viewport(canvas: HTMLCanvasElement) {
       update(Math.max(0, Math.min(0.05, (now - last) / 1000)))
       last = now
       renderer.render(scene, camera)
-      const view = camera.children[0]
-      if (view?.visible) {
+      if (camera.children.some((view) => view.visible)) {
         const sky = scene.background
         scene.background = null
         renderer.autoClear = false

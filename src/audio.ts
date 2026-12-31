@@ -33,7 +33,27 @@ export function playSound(event: GameSound) {
     wave.start(start)
     wave.stop(start + length)
   }
-  if (event === 'blast') {
+  if (event === 'crack') {
+    const noise = ctx.createBuffer(
+      1,
+      Math.ceil(ctx.sampleRate * 0.14),
+      ctx.sampleRate,
+    )
+    const samples = noise.getChannelData(0)
+    for (const offset of [0, 0.015, 0.042, 0.083]) {
+      const start = Math.floor(offset * ctx.sampleRate)
+      for (let i = start; i < samples.length; i++) {
+        const t = (i - start) / ctx.sampleRate
+        samples[i] +=
+          (Math.random() - 0.5) * 0.65 * Math.exp(-160 * t - 19 * offset)
+      }
+    }
+    const source = ctx.createBufferSource()
+    source.buffer = noise
+    source.connect(ctx.destination)
+    source.start()
+    sweep(0, 430, 78, 0.09, 0.14, 'triangle')
+  } else if (event === 'blast') {
     sweep(0, 190, 32, 0.43, 0.12, 'sawtooth')
   } else if (event === 'catch') {
     sweep(0, 370, 1050, 0.14, 0.17)

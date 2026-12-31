@@ -145,6 +145,13 @@ try {
   }
   catchOne()
   g.dropEgg()
+  const shell = cam.getObjectByName('Dropped shell')
+  assert(shell.visible)
+  frames(6)
+  assert(shell.children[0].position.x < 0)
+  assert.equal(events.filter((e) => e === 'crack').length, 1)
+  frames(11)
+  assert(!shell.visible)
   assert.equal(g.carried, -1)
   assert.equal(g.reserved(), 0)
   catchOne()
@@ -215,9 +222,47 @@ try {
   const { weather } = await load('drops')
   function makeRain() {
     const scene = new Scene()
-    const fall = weather(scene, new PerspectiveCamera(), () => {}, () => {})
+    const fall = weather(
+      scene,
+      new PerspectiveCamera(),
+      () => {},
+      () => {},
+    )
     return () => fall(0.5, 0, new Vector3(), false, 1)
   }
+  for (const [x, z, expected] of [
+    [8.7, -15.6, true],
+    [-8.7, -0.9, true],
+    [0, 0.1, false],
+  ]) {
+    const area = new Scene(),
+      viewer = new PerspectiveCamera(),
+      hits = []
+    const fall = weather(
+      area,
+      viewer,
+      () => {},
+      (big) => hits.push(big),
+    )
+    viewer.position.set(0, 1.68, -8)
+    Math.random = () => 0.001
+    fall(0.5, 0, new Vector3(), false, 1)
+    const floor = area.getObjectByName('Super Bomb danger zone')
+    assert(floor.visible)
+    const bounds = new Box3().setFromObject(floor)
+    assert.equal(bounds.min.x, -9)
+    assert.equal(bounds.max.x, 9)
+    assert.equal(bounds.min.z, -16)
+    assert.equal(bounds.max.z, 0)
+    viewer.position.set(x, 1.68, z)
+    Math.random = () => 0.4
+    for (let i = 0; i < 7; i++) fall(0.5, 0, new Vector3(), false, 1)
+    assert.deepEqual(hits, expected ? [true] : [])
+    assert(floor.visible)
+    fall(0.5, 0, new Vector3(), false, 1)
+    assert(!floor.visible)
+  }
+  console.log('PASS shell split, crack audio event, corner hits and safe exit')
   const steady = makeRain()
   Math.random = () => 0.98
   for (let i = 1; i <= 5; i++)

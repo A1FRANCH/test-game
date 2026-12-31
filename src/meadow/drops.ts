@@ -51,6 +51,13 @@ export function weather(
   const drops: NonNullable<ReturnType<typeof spawn>>[] = []
   let next = 0,
     time = 0
+  const floor = new T.Mesh(new T.PlaneGeometry(18, 16), light(0xff2615))
+  floor.name = 'Super Bomb danger zone'
+  floor.rotation.x = -Math.PI / 2
+  floor.position.set(0, 0.085, -8)
+  floor.visible = false
+  scene.add(floor)
+  let blastTime = 0
   let eggRolls = 0
   function spawn(luck: number) {
     const kind = dropKind()
@@ -102,6 +109,7 @@ export function weather(
     radius: number,
   ) => {
     time += dt
+    blastTime = Math.max(0, blastTime - dt)
     next -= dt
     if (next <= 0) {
       const drop = spawn(luck)
@@ -141,9 +149,11 @@ export function weather(
         } else if (p.y > 0.25) continue
       } else {
         const range = Math.hypot(pos.x - p.x, pos.z - p.z)
-        mark.scale.setScalar((big ? 3 : 2) * (1 + 0.05 * Math.sin(time * 12)))
+        mark.visible = !big
+        mark.scale.setScalar(2 * (1 + 0.05 * Math.sin(time * 12)))
         if (p.y > 0.32 && !(zone && range < 0.78 && p.y <= pos.y + 0.28))
           continue
+        if (big) blastTime = 0.45
         const flash = new T.Mesh(blast, fire)
         flash.position.copy(p)
         scene.add(flash)
@@ -160,6 +170,13 @@ export function weather(
       .filter((d) => d.id >= 8)
       .map((d) => d.id >> 1)
       .sort((a, b) => b - a)
-    return { warning: drops.some((d) => d.kind === 'super'), rareEggs }
+    const warning = drops.some((d) => d.kind === 'super')
+    floor.visible = warning || blastTime > 0
+    floor.material.color.setHex(blastTime > 0 ? 0xffae36 : 0xff1406)
+    floor.material.opacity =
+      blastTime > 0
+        ? 0.95 * (blastTime / 0.45)
+        : 0.56 + 0.2 * Math.sin(time * 6)
+    return { warning, rareEggs }
   }
 }

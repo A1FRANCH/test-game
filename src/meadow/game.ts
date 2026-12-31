@@ -2,9 +2,17 @@ import * as T from 'three'
 import { tiers, catalog, nests, upgrades, price } from './config'
 import { egg, spoon } from './models'
 import { pet } from './pets'
+import { crackEffect } from './crack'
 import { weather } from './drops'
 import { meadow, insideZone } from './world'
-export type GameSound = 'catch' | 'hatch' | 'chick' | 'duck' | 'bunny' | 'blast'
+export type GameSound =
+  | 'crack'
+  | 'catch'
+  | 'hatch'
+  | 'chick'
+  | 'duck'
+  | 'bunny'
+  | 'blast'
 export function game(
   scene: T.Scene,
   camera: T.PerspectiveCamera,
@@ -17,6 +25,7 @@ export function game(
   camera.rotation.set(-0.15, 0, 0, 'YXZ')
   const { hand, slot } = spoon(camera),
     tip = new T.Vector3()
+  const crack = crackEffect(camera, () => sound('crack'))
   hand.traverse((o) => o.layers.set(1))
   scene.traverse((o) => {
     if (o instanceof T.Light) o.layers.enable(1)
@@ -120,6 +129,7 @@ export function game(
     say('Egg nestled · You can catch another')
   }
   function tick(dt: number) {
+    crack.update(dt)
     elapsed += dt
     payClock += dt
     const paid = payClock >= 1 - 1e-9
@@ -202,6 +212,7 @@ export function game(
     interact,
     dropEgg() {
       if (carried < 0) return
+      crack.start(tiers[carried >> 1][3])
       carried = -1
       slot.visible = false
       say('Egg dropped')
