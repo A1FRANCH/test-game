@@ -31,7 +31,7 @@ try {
   const { walkable } = await load('world')
   const { catalog, tiers, rollEgg, price, odds, dropKind, velocity, upgrades } =
     await load('config')
-  assert.deepEqual(odds(0), [45, 27, 15, 8, 3.75, 1, 0.25])
+  assert.deepEqual(odds(0), [47.5, 27, 15, 8, 1.5, 0.75, 0.25])
   assert(odds(8)[6] > odds(0)[6])
   assert.deepEqual(velocity, { egg: -4.2, bomb: -5.8, super: -8.5 })
   assert.equal(
@@ -144,6 +144,17 @@ try {
     g.interact()
   }
   catchOne()
+  g.dropEgg()
+  assert.equal(g.carried, -1)
+  assert.equal(g.reserved(), 0)
+  catchOne()
+  g.toggleSpoon()
+  g.dropEgg()
+  g.dropEgg()
+  assert.equal(g.carried, -1)
+  assert.equal(g.equipped, false)
+  g.toggleSpoon()
+  catchOne()
   place(-1.65)
   assert.equal(g.reserved(), 1)
   catchOne()
@@ -214,8 +225,9 @@ try {
   }
   for (const [r, t] of [
     [0.94, 0],
-    [0.96, 4],
-    [0.99, 5],
+    [0.9749, 0],
+    [0.98, 4],
+    [0.995, 5],
     [0.999, 6],
   ]) {
     Math.random = () => r

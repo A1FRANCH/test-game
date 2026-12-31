@@ -200,6 +200,12 @@ export function game(
     buy,
     release,
     interact,
+    dropEgg() {
+      if (carried < 0) return
+      carried = -1
+      slot.visible = false
+      say('Egg dropped')
+    },
     capacity,
     income,
     hatchSpeed,

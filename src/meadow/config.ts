@@ -1,10 +1,10 @@
 export const tiers = [
-  ['Common', 45, 4, 0xffffff],
+  ['Common', 47.5, 4, 0xffffff],
   ['Uncommon', 27, 7, 0x54e88b],
   ['Rare', 15, 12, 0x389bff],
   ['Epic', 8, 18, 0xae48ff],
-  ['Legendary', 3.75, 25, 0xffb324],
-  ['Mythic', 1, 35, 0xff3571],
+  ['Legendary', 1.5, 25, 0xffb324],
+  ['Mythic', 0.75, 35, 0xff3571],
   ['Godly', 0.25, 50, 0x52ffff],
 ] as const
 export const catalog = [

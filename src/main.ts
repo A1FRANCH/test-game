@@ -226,6 +226,7 @@ function boot() {
     }
     if (!controls.active) return
     if (e.code === 'KeyE') g.interact()
+    if (e.code === 'KeyQ') g.dropEgg()
     if (e.code === 'Digit1' || e.code === 'Numpad1') g.toggleSpoon()
   })
   const point = new Vector3(),
@@ -319,7 +320,7 @@ function boot() {
       )
     }
     for (let i = used; i < tags.length; i++) tags[i].hidden = true
-    document.body.classList.toggle('free', !canvas.classList.contains("look"))
+    document.body.classList.toggle('free', !canvas.classList.contains('look'))
     text('cash', balance())
     text('count', 'Pen ' + g.pets.length + '/' + g.capacity())
     if (saved !== g.seen.size) {
@@ -336,7 +337,7 @@ function boot() {
       '1 · ' +
         (g.equipped ? 'Silver spoon' : 'Stowed') +
         '  /  ' +
-        (g.carried < 0 ? 'Empty' : tiers[g.carried >> 1][0] + ' egg'),
+        (g.carried < 0 ? 'Empty' : tiers[g.carried >> 1][0] + ' egg · Q Drop'),
     )
     text(
       'cursor',
