@@ -6,6 +6,7 @@ Sky Egg Rescue now starts with one Cube Chick in a five-slot pen. Walk through t
 - 1 stows or equips the spoon without dropping its egg. E places one egg at the closest free unlocked nest within reach.
 - U opens Upgrades Shop. Buy walk speed, pet capacity (5–12), reach, hatch speed, luck and extra nests (1–4). Hatch speed applies to active nests. Luck weights each successive tier by another factor of 1 + 0.06 × level, then normalizes the odds.
 - F opens Pets Manager to see individual earnings and release pets after confirmation. G opens the Pet Index with current rarity odds, hatch durations and discovered pets.
+- B opens the Bomb Index. It records actual hits, not avoided explosions, starting with this version. Only these counts persist across reloads when browser storage is available. Super Bombs are 1% of bombs.
 - Red rings mark bombs. A regular hit sends you to the gate without your carried egg. Evacuate the yellow floor before a Super Bomb detonates to keep your cash and highest earner.
 
 ## Developing

@@ -9,6 +9,7 @@ export function game(
   scene: T.Scene,
   camera: T.PerspectiveCamera,
   sound: (s: GameSound) => void,
+  recordHit: (big: boolean) => void = () => {},
 ) {
   meadow(scene)
   const pos = camera.position
@@ -72,6 +73,7 @@ export function game(
     (t) => new T.MeshStandardMaterial({ color: t[3], roughness: 0.29 }),
   )
   function hit(big: boolean) {
+    recordHit(big)
     sound('blast')
     carried = -1
     slot.visible = false
@@ -152,10 +154,17 @@ export function game(
         r = 1.35 + (i % 3) * 0.88,
         v = p.model.position,
         k = 1 - Math.exp(-dt * 2)
-      v.x += (Math.sin(a) * r - v.x) * k
-      v.z += (7.4 + Math.cos(a) * r * 0.83 - v.z) * k
-      p.model.rotation.y = Math.atan2(pos.x - v.x, pos.z - v.z)
-      p.animate(elapsed + i)
+      const moving = p.animate(elapsed + i)
+      if (!moving) return
+      const dx = Math.sin(a) * r - v.x
+      const dz = 7.4 + Math.cos(a) * r * 0.83 - v.z
+      v.x += dx * k
+      v.z += dz * k
+      if (dx * dx + dz * dz > 0.00001) {
+        const delta = Math.atan2(dx, dz) - p.model.rotation.y
+        p.model.rotation.y +=
+          Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 9))
+      }
     })
     if (elapsed >= nextCall && pets.length) {
       const p = pets[call++ % pets.length]

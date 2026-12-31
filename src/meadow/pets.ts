@@ -174,7 +174,13 @@ export function pet(scene: T.Scene, id: number) {
           0.235,
         )
         motions.push((t) => {
-          wing.rotation.z = s * (0.13 + Math.sin(t * 4) * 0.16)
+          if (id === 1 || id === 2 || id === 6) {
+            const flap = Math.sin(t * (id === 1 ? 12 : 6)) * 0.68
+            wing.scale.set(0.65, 2.15, 1.08)
+            wing.position.x = s * (0.27 + 0.34 * Math.cos(flap))
+            wing.position.y = 0.57 + 0.34 * Math.sin(flap)
+            wing.rotation.z = s * (flap - Math.PI / 2)
+          } else wing.rotation.z = s * (0.13 + Math.sin(t * 4) * 0.16)
         })
       }
       if (id === 6) spike(fur, s * 0.205, 1.08, 0.09, 0.115, 0.27, -s * 0.31)
@@ -284,7 +290,11 @@ export function pet(scene: T.Scene, id: number) {
           0.111,
         )
         motions.push((t) => {
-          foot.rotation.x = s * j * 0.42 * Math.sin(t * 5)
+          if (id === 3) {
+            const phase = Math.min(1, (t % 1.15) / 0.8)
+            foot.rotation.x = j * Math.sin(phase * Math.PI) * 0.95
+            foot.position.y = 0.197 + 0.07 * Math.sin(phase * Math.PI)
+          } else foot.rotation.x = s * j * 0.42 * Math.sin(t * 5)
         })
       }
     }
@@ -344,14 +354,26 @@ export function pet(scene: T.Scene, id: number) {
     1.2, 1.2, 1.21, 1.71, 1.2, 1.32, 1.33, 1.04, 1.48, 1.74, 1.55, 1.2, 1.44,
     2.37,
   ][id]
-  const flight = id === 10 ? 2.65 : id === 12 ? 1.35 : id === 8 ? 0.93 : 0
+  // A short grounded phase separates the rabbit's jumps. Flying species never touch the floor.
+  const altitude = [0, 1.25, 0.88, 0, 0, 0, 1.65, 0, 1.98, 0, 2.65, 0, 1.48, 0][
+    id
+  ]
   function animate(time: number) {
-    model.position.y =
-      flight +
-      (id === 10
-        ? 0
-        : Math.abs(Math.sin(time * (flight ? 3 : 5))) * (flight ? 0.17 : 0.045))
+    const phase = (time % 1.15) / 0.8
+    const hopping = id === 3 && phase < 1
+    if (id === 3) {
+      model.position.y = hopping ? 4 * 1.05 * phase * (1 - phase) : 0
+      model.rotation.x = hopping
+        ? 0.22 * Math.sin((phase - 0.5) * Math.PI * 2)
+        : 0
+    } else if (altitude) {
+      model.position.y =
+        altitude + (id === 10 ? 0 : 0.18 * Math.sin(time * 2.65))
+      model.rotation.z = 0.09 * Math.sin(time * 1.7)
+      model.rotation.x = -0.045 * Math.cos(time * 2.65)
+    } else model.position.y = Math.abs(Math.sin(time * 5)) * 0.045
     for (const motion of motions) motion(time)
+    return id !== 3 || hopping
   }
   return { id, model, height, animate }
 }

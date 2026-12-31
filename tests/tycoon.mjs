@@ -44,6 +44,18 @@ try {
       i,
     )
     const p = pet(new Scene(), i)
+    if (i === 3) {
+      p.animate(0.4)
+      assert(p.model.position.y > 1)
+      assert.equal(p.animate(1), false)
+      assert.equal(p.model.position.y, 0)
+    }
+    if ([1, 2, 6, 8, 10, 12].includes(i)) {
+      for (let j = 0; j < 100; j++) {
+        p.animate(j / 10)
+        assert(p.model.position.y > 0.6)
+      }
+    }
     p.animate(1)
     assert(p.model.children.length > 3)
     assert.equal(p.model.name, catalog[i][0])
@@ -67,7 +79,15 @@ try {
     cam = new PerspectiveCamera()
   scene.add(cam)
   const events = []
-  const g = game(scene, cam, (e) => events.push(e))
+  const { bombHistory } = await load('bombHistory')
+  const memory = new Map()
+  const storage = {
+    getItem: (k) => memory.get(k),
+    setItem: (k, v) => memory.set(k, v),
+  }
+  const log = bombHistory(storage)
+  assert.deepEqual(log.hits, [0, 0])
+  const g = game(scene, cam, (e) => events.push(e), log.record)
   assert.equal(g.income(), 2)
   assert.equal(g.capacity(), 5)
   assert(!g.buy(1))
@@ -134,6 +154,35 @@ try {
   assert(events.includes('blast'))
   assert(events.includes('hatch'))
   assert(!events.includes('cash'))
+  assert.deepEqual(log.hits, [0, 1])
+  frames(90)
+  assert.deepEqual(log.hits, [0, 1])
+  Math.random = () => 0.18
+  const normalCam = new PerspectiveCamera(),
+    normal = game(new Scene(), normalCam, () => {}, log.record)
+  normalCam.position.set(-8, 1.68, -15)
+  for (let j = 0; j < 60; j++) normal.tick(0.05)
+  assert.deepEqual(log.hits, [1, 1])
+  assert.deepEqual(bombHistory(storage).hits, [1, 1])
+  const blocked = bombHistory({
+    getItem() {
+      throw Error('blocked')
+    },
+  })
+  blocked.record(false)
+  assert.equal(blocked.persistent, false)
+  assert.deepEqual(blocked.hits, [1, 0])
+  const other = game(new Scene(), new PerspectiveCamera(), () => {})
+  const cam2 = new PerspectiveCamera()
+  cam2.position.x = 5
+  const another = game(new Scene(), cam2, () => {})
+  cam2.position.set(-4, 1.68, 8)
+  for (let i = 0; i < 100; i++) {
+    other.tick(0.05)
+    another.tick(0.05)
+  }
+  assert.equal(other.pets[0].model.rotation.y, another.pets[0].model.rotation.y)
+  console.log('PASS movement, both bomb counts, storage, no hits outside zone')
   console.log('PASS evacuation, loss, cash reset and sound events')
 } finally {
   Math.random = random

@@ -1,4 +1,5 @@
 import './style.css'
+import { bombHistory } from './meadow/bombHistory'
 import { Vector3 } from 'three'
 import { viewport } from './core/viewport'
 import { firstPerson } from './core/firstPerson'
@@ -23,7 +24,8 @@ function text(id: string, s: string) {
 }
 function boot() {
   const { scene, camera, run } = viewport(canvas)
-  const g = game(scene, camera, playSound)
+  const bombs = bombHistory()
+  const g = game(scene, camera, playSound, bombs.record)
   const controls = firstPerson(canvas, camera, () => {
     text('start', 'Resume →')
     menu.hidden = false
@@ -37,6 +39,7 @@ function boot() {
     shop: 'Upgrades Shop',
     pets: 'Pets Manager',
     index: 'Pet Index',
+    bombs: 'Bomb Index',
   }
   const balance = () => money(g.cash) + '  ·  +' + money(g.income()) + '/s'
   function showRows() {
@@ -71,6 +74,38 @@ function boot() {
       item.append(info)
       rows.append(item)
       return item
+    }
+    if (tab === 'bombs') {
+      text(
+        'summary',
+        bombs.hits.filter((n) => n > 0).length +
+          ' / 2 encountered · ' +
+          (bombs.persistent
+            ? 'Hits saved in this browser'
+            : 'Hits this session'),
+      )
+      const types = [
+        [
+          'Normal Bomb',
+          '99% of bombs · Drops your egg and sends you back to the gate.',
+        ],
+        [
+          'Super Bomb',
+          '1% of bombs · Evacuate the yellow floor or lose all cash and your highest earner.',
+        ],
+      ]
+      types.forEach(([name, detail], i) => {
+        const n = bombs.hits[i]
+        const item = row(
+          name + (n ? ' ✓' : ''),
+          detail,
+          i ? 0xe53a28 : 0x55617a,
+        )
+        item.className = 'bomb-entry'
+        const count = document.createElement('strong')
+        count.textContent = n ? n + (n === 1 ? ' hit' : ' hits') : 'No hits'
+        item.append(count)
+      })
     }
     if (tab === 'shop')
       upgrades.forEach(([name, , , max, benefit], i) => {
@@ -161,9 +196,18 @@ function boot() {
   window.addEventListener('keydown', (e) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
     const target = (
-      { KeyG: 'index', KeyU: 'shop', KeyF: 'pets' } as Record<string, string>
+      { KeyB: 'bombs', KeyG: 'index', KeyU: 'shop', KeyF: 'pets' } as Record<
+        string,
+        string
+      >
     )[e.code]
-    if (target && (controls.active || dialog.open || target === 'index')) {
+    if (
+      target &&
+      (controls.active ||
+        dialog.open ||
+        target === 'bombs' ||
+        target === 'index')
+    ) {
       open(target)
       return
     }
