@@ -118,7 +118,8 @@ export function pet(scene: T.Scene, id: number) {
   }
   function wings(butterfly = false) {
     for (const s of sides) {
-      const w = group(s * 0.19, 0.63, -0.04)
+      const w = group(s * (butterfly ? 0.055 : 0.19), 0.63, -0.04)
+      if (butterfly) oval(w, 0x72faff, s * 0.085, 0, 0, 0.135, 0.11, 0.052)
       if (butterfly)
         for (const j of sides) {
           shape(
@@ -238,17 +239,37 @@ export function pet(scene: T.Scene, id: number) {
       tail.rotation.y = 0.31 * Math.sin(3 * t)
     })
   } else if (id === 11) {
-    stride(false)
-    ball(0x221e3b, 0, 0.533, 0, 0.2, 0.171, 0.72)
-    for (const j of sides) ball(fur, 0, 0.56, j * 0.435, 0.23, 0.203, 0.281)
-    ball(fur, 0, 0.682, 0.714, 0.237, 0.201, 0.216)
+    model.scale.setScalar(1.34)
+    // Deep chest, tucked waist and separate haunches.
+    ball(fur, 0, 0.589, -0.075, 0.222, 0.184, 0.484)
+    ball(fur, 0, 0.573, 0.269, 0.292, 0.283, 0.375)
+    ball(fur, 0, 0.583, -0.426, 0.246, 0.235, 0.287)
+    ball(fur, 0, 0.693, 0.486, 0.265, 0.25, 0.319).rotation.x = -0.35
+    ball(fur, 0, 0.74, 0.733, 0.306, 0.25, 0.253)
+    ball(0x201d34, 0, 0.608, 0.901, 0.219, 0.105, 0.164)
     for (const s of sides) {
-      spike(fur, s * 0.156, 0.864, 0.67, 0.087, 0.189, -s * 0.25)
-      ball(ink, s * 0.115, 0.746, 0.882, 0.111, 0.028, 0.033).rotation.z =
-        s * 0.26
+      ball(ink, s * 0.221, 0.9, 0.64, 0.084, 0.091, 0.055)
+      ball(0x40395b, s * 0.172, 0.692, 0.827, 0.139, 0.119, 0.131)
+      ball(0x111024, s * 0.135, 0.788, 0.948, 0.102, 0.055, 0.026).rotation.z =
+        s * 0.28
+      ball(0x84ffcb, s * 0.135, 0.787, 0.967, 0.065, 0.023, 0.016).rotation.z =
+        s * 0.28
+      ball(ink, s * 0.136, 0.787, 0.983, 0.009, 0.023, 0.006)
+      ball(fur, s * 0.129, 0.849, 0.926, 0.145, 0.048, 0.055).rotation.z =
+        s * 0.28
+      ball(0x544e6d, s * 0.084, 0.662, 0.989, 0.119, 0.084, 0.101)
+      spike(cream, s * 0.113, 0.588, 1.038, 0.024, 0.089, Math.PI)
+      for (const j of sides) {
+        const leg = group(s * 0.195, 0.542, j * 0.385)
+        oval(leg, fur, 0, -0.069, 0, 0.14, 0.229, 0.177)
+        oval(leg, ink, 0, -0.288, -0.024, 0.084, 0.2, 0.096)
+        oval(leg, fur, 0, -0.47, 0.036, 0.101, 0.075, 0.151)
+        motions.push((t) => {
+          leg.rotation.x = s * j * 0.39 * Math.sin(t * 5)
+        })
+      }
     }
-    eyes(0.713, 0.906, 0.099, 0.034)
-    ball(ink, 0, 0.634, 0.93, 0.053, 0.033, 0.031)
+    ball(ink, 0, 0.723, 1.066, 0.083, 0.045, 0.04)
     const tail = group(0, 0.57, -0.566)
     shape(tail, catTail, fur, 0, 0, 0)
     motions.push((t) => {
@@ -455,7 +476,9 @@ export function pet(scene: T.Scene, id: number) {
       motions.push((t) => {
         rear.rotation.x = -s * 0.41 * Math.sin(t * 3.4)
       })
-      const arm = group(s * 0.46, 0.862, 0.29)
+      ball(fur, s * 0.317, 0.814, 0.143, 0.267, 0.247, 0.285)
+      const arm = group(s * 0.408, 0.845, 0.217)
+      oval(arm, fur, 0, -0.05, 0, 0.237, 0.25, 0.242)
       oval(arm, fur, s * 0.079, -0.326, 0, 0.222, 0.462, 0.22)
       oval(arm, 0x665c66, s * 0.09, -0.691, 0.074, 0.181, 0.162, 0.185)
       motions.push((t) => {
@@ -522,7 +545,7 @@ export function pet(scene: T.Scene, id: number) {
   }
   if (id === 1) model.scale.setScalar(0.68)
   const height = [
-    1.2, 1.2, 1.21, 1.71, 1.2, 1.32, 1.33, 1.04, 1.48, 1.74, 1.55, 1.2, 1.44,
+    1.2, 1.2, 1.21, 1.71, 1.2, 1.32, 1.33, 1.04, 1.48, 1.74, 1.55, 1.57, 1.44,
     2.37,
   ][id]
   // A short grounded phase separates the rabbit's jumps. Flying species never touch the floor.

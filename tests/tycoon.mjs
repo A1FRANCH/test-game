@@ -277,12 +277,40 @@ try {
     assert(!floor.visible)
   }
   console.log('PASS shell split, crack audio event, corner hits and safe exit')
+  const { rewardBook, quests } = await load('rewards')
+  let day = 'today',
+    wallet = 0
+  const ledger = rewardBook(
+    new Set([0, 1]),
+    (n) => (wallet += n),
+    () => day,
+  )
+  assert.equal(quests.length, 3)
+  assert.equal(ledger.discover(11), 0)
+  assert.equal(ledger.discover(0), 40)
+  assert.equal(ledger.discover(0), 0)
+  for (const [i, q] of quests.entries()) {
+    assert.equal(ledger.collect(i), 0)
+    for (let j = 0; j <= q.goal; j++) ledger.record(q.key)
+    assert.equal(ledger.collect(i), q.bonus)
+    ledger.restore(JSON.parse(JSON.stringify(ledger.snapshot())))
+    assert.equal(ledger.collect(i), 0)
+  }
+  assert.equal(wallet, 690)
+  day = 'tomorrow'
+  ledger.refresh()
+  assert.equal(ledger.discover(0), 0)
+  quests.forEach((_, i) =>
+    assert.deepEqual(ledger.status(i), { count: 0, claimed: false }),
+  )
+  console.log('PASS reward claims, save round trip and daily reset')
   const pen = new Scene(),
     view = new PerspectiveCamera(),
     sale = game(pen, view, () => {})
   sale.togglePet()
   assert.equal(sale.held, undefined)
   const legacy = sale.snapshot()
+  delete legacy.rewards
   legacy.levels[1] = 8
   legacy.cash = 1000000
   sale.restore(legacy)
@@ -303,7 +331,12 @@ try {
   assert(pen.getObjectByName('Pet stand'))
   assert(!walkable(3.8, 4.05))
   assert.equal(sale.income(), 0)
-  assert(view.getObjectByName('Cube Chick'))
+  const carriedChick = view.getObjectByName('Cube Chick')
+  assert(carriedChick)
+  const chickHeight = new Box3()
+    .setFromObject(carriedChick, true)
+    .getSize(new Vector3()).y
+  assert(Math.abs(chickHeight - 0.474 * 2.5) < 0.001)
   sale.interact()
   assert.equal(sale.cash, 0)
   sale.restore(sale.snapshot())
@@ -336,11 +369,22 @@ try {
   assert(sale.confirmSale(offered))
   assert(!sale.confirmSale(offered))
   assert.equal(sale.cash, 60)
+  assert.equal(sale.rewards.status(2).count, 1)
+  const restoredSale = game(new Scene(), new PerspectiveCamera(), () => {})
+  restoredSale.restore(sale.snapshot())
+  assert.equal(restoredSale.rewards.collect(2), 200)
+  assert.equal(restoredSale.rewards.discover(0), 40)
+  restoredSale.restore(restoredSale.snapshot())
+  assert.equal(restoredSale.cash, 300)
+  assert.equal(restoredSale.rewards.collect(2), 0)
+  assert.equal(restoredSale.rewards.discover(0), 0)
+  assert(pen.getObjectByName('Tom handoff'))
   assert.equal(sale.carried, 12)
   assert.equal(sale.equipped, true)
   assert.equal(sale.pets.length, 0)
   Math.random = () => 0.999
   for (let i = 0; i < 6; i++) sale.tick(0.5)
+  assert(!pen.getObjectByName('Tom handoff'))
   const marker = pen.children.find(
     (m) => m.geometry?.type === 'RingGeometry' && m.position.y === 0.092,
   )

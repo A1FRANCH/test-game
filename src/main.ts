@@ -1,4 +1,5 @@
 import './style.css'
+import { quests } from './meadow/rewards'
 import { bombHistory } from './meadow/bombHistory'
 import { Vector3 } from 'three'
 import { viewport } from './core/viewport'
@@ -130,6 +131,55 @@ function boot() {
     )
   }
   let saved = g.seen.size
+  const board = document.createElement('section')
+  board.id = 'quests'
+  board.setAttribute('aria-label', 'Daily quests')
+  const heading = document.createElement('b')
+  heading.textContent = 'Daily quests'
+  heading.title = 'Resets at local midnight'
+  board.append(heading)
+  el('hud').append(board)
+  const cards = quests.map((q, i) => {
+    const button = document.createElement('button'),
+      label = document.createElement('span'),
+      progress = document.createElement('progress'),
+      reward = document.createElement('strong')
+    progress.max = q.goal
+    button.append(label, progress, reward)
+    button.onclick = () => {
+      const amount = g.rewards.collect(i)
+      if (amount) message('Quest complete  +' + money(amount))
+      syncRewards()
+    }
+    board.append(button)
+    return () => {
+      const { count, claimed } = g.rewards.status(i)
+      const ready = count === q.goal && !claimed
+      label.textContent = q.label + '  ' + count + '/' + q.goal
+      progress.value = count
+      reward.textContent = claimed
+        ? '✓ Collected'
+        : (ready ? '! Collect  +' : '+') + money(q.bonus)
+      button.disabled = !ready
+    }
+  })
+  let revision = g.rewards.revision
+  function syncRewards() {
+    const pending = [...g.seen].some((id) => g.rewards.discovery(id) > 0)
+    document
+      .querySelectorAll('[data-tab="index"]')
+      .forEach((btn) => btn.classList.toggle('pending', pending))
+    cards.forEach((render) => render())
+    if (revision === g.rewards.revision) return
+    revision = g.rewards.revision
+    text('funds', money(g.cash))
+    try {
+      localStorage.setItem(saveKey, JSON.stringify(g.snapshot()))
+    } catch {
+      message('Storage unavailable · Rewards this session only')
+    }
+  }
+  syncRewards()
   function showRows() {
     text('title', titles[tab])
     text(
@@ -185,7 +235,26 @@ function boot() {
         sell.onclick = () => {
           if (!dialog.open || tab !== 'tom') return
           sell.disabled = true
-          g.confirmSale(animal)
+          const amount = g.offer()
+          if (!g.confirmSale(animal)) return
+          syncRewards()
+          const payout = document.createElement('div')
+          payout.id = 'sale-payout'
+          payout.textContent = '+' + money(amount)
+          el('hud').append(payout)
+          payout.animate(
+            [
+              { opacity: 0, transform: 'translate(-50%,40px) scale(.6)' },
+              {
+                opacity: 1,
+                transform: 'translate(-50%,0) scale(1.15)',
+                offset: 0.35,
+              },
+              { opacity: 1, transform: 'translate(-50%,-16px)', offset: 0.8 },
+              { opacity: 0, transform: 'translate(-50%,-55px)' },
+            ],
+            { duration: 1500, delay: 400, fill: 'both' },
+          ).onfinish = () => payout.remove()
           dialog.close()
         }
         item.append(sell)
@@ -337,24 +406,42 @@ function boot() {
           ? money(rate) + '/s'
           : 'Undiscovered'
         item.append(rateTag)
+        const bonus = g.rewards.discovery(id)
+        if (bonus) {
+          const collect = document.createElement('button')
+          collect.className = 'collect'
+          collect.textContent = '! Collect ' + money(bonus)
+          collect.onclick = () => {
+            const amount = g.rewards.discover(id)
+            if (!amount) return
+            collect.replaceWith('✓ Collected')
+            syncRewards()
+            text('summary', name + '  +' + money(amount) + ' · ' + balance())
+          }
+          item.append(collect)
+        }
       })
     if (tab === 'pets') {
       if (!g.pets.length)
         rows.textContent = 'Hatch an egg to start earning again.'
-      g.pets.forEach(({ id }, i) => {
-        const t = tiers[id >> 1],
-          item = row(
-            catalog[id][0],
-            t[0] + ' · ' + money(catalog[id][1]) + '/s',
-            t[3],
-          )
-        item.firstElementChild?.replaceWith(face(id))
-        if (g.held === g.pets[i]) item.append('Carried · Paused')
-      })
+      g.pets
+        .slice()
+        .sort((a, b) => catalog[b.id][1] - catalog[a.id][1])
+        .forEach((animal) => {
+          const { id } = animal
+          const t = tiers[id >> 1],
+            item = row(
+              catalog[id][0],
+              t[0] + ' · ' + money(catalog[id][1]) + '/s',
+              t[3],
+            )
+          item.firstElementChild?.replaceWith(face(id))
+          if (g.held === animal) item.append('Carried · Paused')
+        })
       if (g.pets.length)
         text(
           'summary',
-          'Face a nearby pet and press T to pick up or return it. 2 equips or stows your pet. Hold it at the stand and press E to talk to Tom.',
+          'Highest income first · Face a nearby pet and press T to pick up or return it. 2 equips or stows your pet. Hold it at the stand and press E to talk to Tom.',
         )
     }
   }
@@ -486,6 +573,8 @@ function boot() {
     if (!controls.active) return
     controls.move(dt, 4.5 + g.levels[1] * 0.65, walkable)
     const s = g.tick(dt)
+    if (s.paid) g.rewards.refresh()
+    if (g.rewards.revision !== revision || saved !== g.seen.size) syncRewards()
     if (s.hatch) showHatch(s.hatch.id, s.hatch.fresh)
     else if (bannerTime > 0) {
       bannerTime -= dt

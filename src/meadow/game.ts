@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { rewardBook } from './rewards'
 import { tiers, catalog, nests, upgrades, price } from './config'
 import { egg, spoon, rainbow, oval } from './models'
 import { pet } from './pets'
@@ -49,6 +50,9 @@ export function game(
   let held: (typeof pets)[number] | undefined
 
   const nearBuyer = () => Math.hypot(pos.x - buyer.x, pos.z - buyer.z) < 2.2
+  const rewards = rewardBook(seen, (amount) => {
+    cash += amount
+  })
   const offer = () => (held ? catalog[held.id][1] * 30 : 0)
   const passenger = new T.Group()
   camera.add(passenger)
@@ -164,7 +168,15 @@ export function game(
     miniature.scale.setScalar(1)
     const bounds = new T.Box3().setFromObject(miniature, true)
     const size = bounds.getSize(new T.Vector3())
-    const scale = Math.min(0.474 / size.y, 0.948 / size.x, 0.798 / size.z)
+    const fit = Math.min(0.474 / size.y, 0.948 / size.x, 0.798 / size.z)
+    // Enlarge compact pets and back the grip away enough to keep faces in view.
+    const small = held.height <= 1.25 || size.y * fit < 0.34
+    const scale = fit * (small ? 2.5 : 1)
+    passenger.position.set(0, small ? -0.68 : -0.465, small ? -1.57 : -0.95)
+    passenger.children.slice(1).forEach((palm) => {
+      palm.scale.setScalar(small ? 1.6 : 1)
+      palm.position.x = Math.sign(palm.position.x) * (small ? 0.19 : 0.106)
+    })
     miniature.scale.setScalar(scale)
     miniature.position.y = -bounds.min.y * scale + 0.012
     miniature.traverse((o) => o.layers.set(1))
@@ -210,6 +222,7 @@ export function game(
     slot.visible = true
     const tier = tiers[id >> 1]
     slot.material = eggMaterial[id >> 1]
+    rewards.record('catch')
     sound('catch')
     say(tier[0] + ' egg · Return through the arch')
   }
@@ -249,12 +262,44 @@ export function game(
     })
     return found
   }
+  const handoffs = new Set<(dt: number) => void>()
+  const counter = new T.Vector3(buyer.x, 1.2, buyer.z)
   function confirmSale(pet: (typeof pets)[number]) {
     if (held !== pet || !passenger.visible || !nearBuyer()) return false
     const amount = offer(),
       i = pets.indexOf(held)
     removePet(i)
     cash += amount
+    rewards.record('sell')
+    const copy = pet.model.clone()
+    copy.visible = true
+    copy.name = 'Tom handoff'
+    scene.add(copy)
+    const from = new T.Vector3(0, -0.37, -0.95)
+      .applyQuaternion(camera.quaternion)
+      .add(camera.position)
+    let age = 0
+    const normal = copy.scale.x
+    const animate = (dt: number) => {
+      age += dt
+      const u = Math.min(1, age / 0.88)
+      copy.position.copy(from).lerp(counter, u)
+      copy.position.y += 0.72 * Math.sin(Math.PI * u)
+      copy.rotation.set(
+        0,
+        camera.rotation.y + u * Math.PI * 2,
+        Math.sin(Math.PI * u) * 0.18,
+      )
+      copy.scale.setScalar(
+        normal * (0.45 + 0.2 * Math.sin(Math.PI * u)) * (1 - u ** 5),
+      )
+      if (u === 1) {
+        scene.remove(copy)
+        handoffs.delete(animate)
+      }
+    }
+    animate(0)
+    handoffs.add(animate)
     say('Sold for $' + amount.toLocaleString('en-US'))
     return true
   }
@@ -280,6 +325,7 @@ export function game(
   }
   function tick(dt: number) {
     crack.update(dt)
+    for (const animate of handoffs) animate(dt)
     passenger.rotation.z = 0.04 * Math.sin(elapsed * 3)
     elapsed += dt
     payClock += dt
@@ -309,6 +355,7 @@ export function game(
       const fresh = !seen.has(job.id)
       const baby = add(job.id, nests[i][0], nests[i][1])
       hatches.push({ id: job.id, fresh, model: baby.model })
+      rewards.record('hatch')
       sound('hatch')
     })
     pets.forEach((p, i) => {
@@ -390,9 +437,11 @@ export function game(
       carried,
       jobs: jobs.map((j) => j && { id: j.id, remaining: j.remaining }),
       seen: [...seen],
+      rewards: rewards.snapshot(),
     }
   }
   return {
+    rewards,
     tick,
     buy,
     togglePet,
@@ -449,6 +498,7 @@ export function game(
         throw Error('Invalid save')
       while (pets.length) removePet(0)
       cash = data.cash
+      rewards.restore(data.rewards)
       levels.splice(0, levels.length, ...data.levels)
       data.ids.forEach((id, i) =>
         add(id, Math.sin(i * 2.4) * 2, 7 + Math.cos(i * 2.4) * 2),
