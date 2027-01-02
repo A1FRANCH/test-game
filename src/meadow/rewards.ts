@@ -1,8 +1,8 @@
 import { catalog } from './config'
 export const quests = [
   { key: 'catch', label: 'Catch eggs', goal: 5, bonus: 1000 },
-  { key: 'hatch', label: 'Hatch pets', goal: 3, bonus: 25000 },
-  { key: 'sell', label: 'Sell to Tom', goal: 1, bonus: 1000000 },
+  { key: 'hatch', label: 'Hatch pets', goal: 10, bonus: 25000 },
+  { key: 'sell', label: 'Sell to Tom', goal: 25, bonus: 1000000 },
 ] as const
 type Event = (typeof quests)[number]['key']
 type Progress = {
@@ -86,7 +86,9 @@ export function rewardBook(
         const count = data?.day === day ? data.counts?.[i] : 0
         counts[i] =
           Number.isInteger(count) && count >= 0 && count <= q.goal ? count : 0
-        paid[i] = counts[i] === q.goal && data?.paid?.[i] === true
+        // A reward claimed before a goal increase stays complete until midnight.
+        paid[i] = data?.day === day && data.paid?.[i] === true
+        if (paid[i]) counts[i] = q.goal
       })
       revision++
     },

@@ -313,13 +313,37 @@ try {
     (n) => (wallet += n),
     () => day,
   )
-  assert.equal(quests.length, 3)
+  assert.deepEqual(
+    quests.map((q) => [q.key, q.goal, q.bonus]),
+    [
+      ['catch', 5, 1000],
+      ['hatch', 10, 25000],
+      ['sell', 25, 1000000],
+    ],
+  )
+  const previous = rewardBook(
+    new Set(),
+    () => assert.fail('Duplicate reward'),
+    () => day,
+  )
+  previous.restore({
+    day,
+    counts: [4, 2, 1],
+    paid: [false, false, true],
+    discoveries: [],
+  })
+  assert.deepEqual(previous.snapshot().counts, [4, 2, 25])
+  assert.equal(previous.collect(2), 0)
+  assert.equal(previous.status(2).claimed, true)
   assert.equal(ledger.discover(11), 0)
   assert.equal(ledger.discover(0), 20)
   assert.equal(ledger.discover(0), 0)
   for (const [i, q] of quests.entries()) {
     assert.equal(ledger.collect(i), 0)
-    for (let j = 0; j <= q.goal; j++) ledger.record(q.key)
+    for (let j = 1; j < q.goal; j++) ledger.record(q.key)
+    assert.equal(ledger.collect(i), 0)
+    ledger.record(q.key)
+    assert.equal(ledger.status(i).count, q.goal)
     assert.equal(ledger.collect(i), q.bonus)
     ledger.restore(JSON.parse(JSON.stringify(ledger.snapshot())))
     assert.equal(ledger.collect(i), 0)
@@ -411,6 +435,8 @@ try {
   assert.equal(sale.rewards.status(2).count, 1)
   const restoredSale = game(new Scene(), new PerspectiveCamera(), () => {})
   restoredSale.restore(sale.snapshot())
+  assert.equal(restoredSale.rewards.collect(2), 0)
+  for (let i = 1; i < quests[2].goal; i++) restoredSale.rewards.record('sell')
   assert.equal(restoredSale.rewards.collect(2), 1000000)
   assert.equal(restoredSale.rewards.discover(0), 20)
   restoredSale.restore(restoredSale.snapshot())
