@@ -8,27 +8,27 @@ export const tiers = [
   ['Godly', 0.25, 50 / 1.75, 0x52ffff],
 ] as const
 export const catalog = [
-  ['Cube Chick', 2],
-  ['Field Sparrow', 3],
-  ['Pond Duck', 8],
-  ['Cotton Bunny', 10],
-  ['Frost Penguin', 25],
-  ['Forest Fox', 32],
-  ['Night Owl', 85],
-  ['Prism Chameleon', 110],
-  ['Solar Phoenix', 320],
-  ['Starlight Unicorn', 420],
-  ['Gold Dragon', 1400],
-  ['Shadow Panther', 1650],
-  ['Celestial Butterfly', 8500],
+  ['Cube Chick', 1],
+  ['Field Sparrow', 5],
+  ['Pond Duck', 10],
+  ['Cotton Bunny', 20],
+  ['Frost Penguin', 30],
+  ['Forest Fox', 50],
+  ['Night Owl', 100],
+  ['Prism Chameleon', 200],
+  ['Solar Phoenix', 350],
+  ['Starlight Unicorn', 500],
+  ['Gold Dragon', 1000],
+  ['Shadow Panther', 2000],
+  ['Celestial Butterfly', 10000],
   ['Silverback Gorilla', 15000],
 ] as const
 export const upgrades = [
-  ['Pen Capacity', 1500, 4.5, 7, '+1 pet slot'],
+  ['Pen Capacity', 1500, 4.5, 5, '+1 pet slot'],
   ['Walk Speed', 250, 2.6, 5, '+0.65 m/s'],
-  ['Spoon Reach', 400, 2.8, 6, '+0.16 m catch radius'],
-  ['Hatch Speed', 600, 3, 6, '+25% base speed'],
-  ['Egg Luck', 1000, 3.5, 8, 'Better odds for rarer tiers'],
+  ['Spoon Reach', 400, 2.8, 5, '+0.16 m catch radius'],
+  ['Hatch Speed', 600, 3, 5, '+25% base speed'],
+  ['Egg Luck', 1000, 3.5, 5, 'Better odds for rarer tiers'],
   ['Extra Nests', 2000, 4, 3, '+1 parallel nest'],
 ] as const
 export const nests = [
@@ -38,7 +38,7 @@ export const nests = [
   [4, 8],
 ] as const
 export const price = (i: number, l: number) =>
-  Math.round(1.375 * upgrades[i][1] * upgrades[i][2] ** l)
+  Math.round(1.65 * upgrades[i][1] * upgrades[i][2] ** l)
 export const money = (n: number) => '$' + n.toLocaleString('en-US')
 export function odds(luck: number) {
   const a = tiers.map((t, i) => t[1] * (1 + luck * 0.06) ** i)

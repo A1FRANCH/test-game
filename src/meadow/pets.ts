@@ -27,6 +27,37 @@ const catTail = new T.TubeGeometry(
   9,
   false,
 )
+// One continuous tapered surface, with a buried root and a pointed tip.
+function makeDragonTail() {
+  const path = new T.CatmullRomCurve3([
+    new T.Vector3(),
+    new T.Vector3(0.04, -0.11, -0.36),
+    new T.Vector3(0.18, -0.08, -0.78),
+    new T.Vector3(0.31, 0.13, -1.1),
+    new T.Vector3(0.28, 0.41, -1.34),
+  ])
+  const segments = 36,
+    sides = 16
+  const geo = new T.TubeGeometry(path, segments, 1, sides, false)
+  const vertices = geo.getAttribute('position'),
+    v = new T.Vector3()
+  for (let i = 0; i <= segments; i++) {
+    const t = i / segments,
+      center = path.getPointAt(t),
+      radius = 0.19 * (1 - t) ** 0.84
+    for (let j = 0; j <= sides; j++) {
+      const k = i * (sides + 1) + j
+      v.fromBufferAttribute(vertices, k)
+        .sub(center)
+        .multiplyScalar(radius)
+        .add(center)
+      vertices.setXYZ(k, v.x, v.y, v.z)
+    }
+  }
+  geo.computeVertexNormals()
+  return geo
+}
+const dragonTail = makeDragonTail()
 const wingTips = [
   [0.82, 0.38, 0.16],
   [1.38, 0.21, -0.18],
@@ -350,19 +381,7 @@ export function pet(scene: T.Scene, id: number) {
       })
     }
     const tail = group(0, 0.54, -0.412)
-    for (let j = 0; j < 11; j++) {
-      const r = 0.175 - j * 0.013
-      oval(
-        tail,
-        fur,
-        Math.sin(j * 0.48) * 0.12,
-        0.014 * j * j - 0.084 * j,
-        -j * 0.121,
-        r,
-        r,
-        0.164,
-      )
-    }
+    shape(tail, dragonTail, fur, 0, 0, 0).name = 'Dragon tail'
     motions.push((t) => {
       tail.rotation.y = 0.34 * Math.sin(t * 3)
     })

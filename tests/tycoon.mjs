@@ -84,9 +84,13 @@ try {
   )
   assert.deepEqual(
     upgrades.map((u) => u[3]),
-    [7, 5, 6, 6, 8, 3],
+    [5, 5, 5, 5, 5, 3],
   )
-  assert.equal(price(0, 1), 9281)
+  assert.equal(price(0, 1), 11138)
+  assert.deepEqual(
+    catalog.map((p) => p[1]),
+    [1, 5, 10, 20, 30, 50, 100, 200, 350, 500, 1000, 2000, 10000, 15000],
+  )
   assert(walkable(0, 2))
   assert(!walkable(4, 2))
   assert(!walkable(6, 8))
@@ -108,19 +112,19 @@ try {
   assert.equal(g.hatchSpeed(), 0.2)
   assert.deepEqual(
     upgrades.map((_, i) => price(i, 0)),
-    [2063, 344, 550, 825, 1375, 2750],
+    [2475, 413, 660, 990, 1650, 3300],
   )
-  assert.equal(g.income(), 2)
+  assert.equal(g.income(), 1)
   assert.equal(g.capacity(), 5)
   assert(!g.buy(1))
   assert.equal(g.cash, 0)
   Math.random = () => 0.4
-  for (let j = 0; j < 2000; j++) g.tick(1)
-  assert.equal(g.cash, 4000)
+  for (let j = 0; j < 6000; j++) g.tick(1)
+  assert.equal(g.cash, 6000)
   assert(g.buy(5))
   assert(g.buy(3))
   assert(g.buy(1))
-  assert.equal(g.cash, 81)
+  assert.equal(g.cash, 1297)
   assert.equal(g.hatchSpeed(), 0.25)
   const frames = (n) => {
     let s
@@ -179,7 +183,7 @@ try {
   assert.deepEqual(copy.snapshot(), g.snapshot())
   frames(185)
   assert.equal(g.pets.length, 3)
-  assert.equal(g.income(), 6)
+  assert.equal(g.income(), 3)
   catchOne()
   place(-1.65)
   catchOne()
@@ -228,7 +232,31 @@ try {
   assert(normal.cash < 4)
   assert.equal(normal.pets.length, 1)
   assert.deepEqual(log.hits, [1, 1])
-  const { Box3, Vector3 } = await import('three')
+  const { Box3, Vector3, OrthographicCamera } = await import('three')
+  const { frameHatch } = await load('portrait')
+  for (let id = 0; id < catalog.length; id++) {
+    const { model } = pet(new Scene(), id)
+    model.scale.setScalar(1)
+    const cam = new OrthographicCamera(-1, 1, 1, -1, 0.01, 10)
+    frameHatch(model, id, cam)
+    cam.updateMatrixWorld()
+    const bounds = new Box3().setFromObject(model, true)
+    for (const point of [bounds.min, bounds.max]) {
+      point.project(cam)
+      assert(
+        point.toArray().every((v) => Math.abs(v) < 1),
+        catalog[id][0],
+      )
+    }
+    if (id === 10)
+      assert.equal(
+        model.getObjectByName('Dragon tail').geometry.type,
+        'TubeGeometry',
+      )
+  }
+  console.log(
+    'PASS full-body framing for all 14 hatch portraits and continuous dragon tail',
+  )
   const { weather } = await load('drops')
   function makeRain() {
     const scene = new Scene()
@@ -287,7 +315,7 @@ try {
   )
   assert.equal(quests.length, 3)
   assert.equal(ledger.discover(11), 0)
-  assert.equal(ledger.discover(0), 40)
+  assert.equal(ledger.discover(0), 20)
   assert.equal(ledger.discover(0), 0)
   for (const [i, q] of quests.entries()) {
     assert.equal(ledger.collect(i), 0)
@@ -296,7 +324,7 @@ try {
     ledger.restore(JSON.parse(JSON.stringify(ledger.snapshot())))
     assert.equal(ledger.collect(i), 0)
   }
-  assert.equal(wallet, 690)
+  assert.equal(wallet, 1026020)
   day = 'tomorrow'
   ledger.refresh()
   assert.equal(ledger.discover(0), 0)
@@ -307,21 +335,30 @@ try {
   const pen = new Scene(),
     view = new PerspectiveCamera(),
     sale = game(pen, view, () => {})
-  sale.togglePet()
+  assert(!sale.placePet())
   assert.equal(sale.held, undefined)
   const legacy = sale.snapshot()
   delete legacy.rewards
   legacy.levels[1] = 8
   legacy.cash = 1000000
+  sale.restore({
+    ...legacy,
+    levels: [7, 8, 6, 6, 8, 3],
+    ids: Array(12).fill(0),
+  })
+  assert.deepEqual(sale.levels, [5, 5, 5, 5, 5, 3])
+  sale.restore(sale.snapshot())
+  assert.equal(sale.pets.length, 12)
   sale.restore(legacy)
   assert.equal(sale.levels[1], 5)
   assert.equal(sale.buy(1), false)
   sale.restore({ ...legacy, cash: 0, carried: 12 })
   view.position.set(0, 1.68, 7.5)
-  sale.togglePet()
+  assert(!sale.takePet({ id: 0 }))
   assert.equal(sale.held, undefined)
   view.position.set(0, 1.68, 10.5)
-  sale.togglePet()
+  assert(sale.takePet(sale.pets[0]))
+  assert(!sale.takePet(sale.pets[0]))
   assert.equal(sale.carried, 12)
   assert.equal(sale.equipped, false)
   assert(sale.petEquipped)
@@ -336,18 +373,20 @@ try {
   const chickHeight = new Box3()
     .setFromObject(carriedChick, true)
     .getSize(new Vector3()).y
-  assert(Math.abs(chickHeight - 0.474 * 2.5) < 0.001)
+  assert(Math.abs(chickHeight - 0.474 * 5) < 0.001)
   sale.interact()
   assert.equal(sale.cash, 0)
   sale.restore(sale.snapshot())
   assert.equal(sale.held.id, 0)
-  sale.togglePet()
-  assert.equal(sale.income(), 2)
-  sale.togglePet()
+  assert(sale.placePet())
+  assert.equal(sale.carried, 12)
+  assert.equal(sale.income(), 1)
+  assert(sale.takePet(sale.pets[0]))
   view.position.set(3, 1.68, 5.2)
   assert(walkable(3, 5.2))
   sale.togglePetSlot()
   assert(!sale.petEquipped && !sale.equipped)
+  assert(!sale.placePet())
   sale.interact()
   assert.equal(sale.cash, 0)
   sale.togglePetSlot()
@@ -368,14 +407,14 @@ try {
   sale.togglePetSlot()
   assert(sale.confirmSale(offered))
   assert(!sale.confirmSale(offered))
-  assert.equal(sale.cash, 60)
+  assert.equal(sale.cash, 30)
   assert.equal(sale.rewards.status(2).count, 1)
   const restoredSale = game(new Scene(), new PerspectiveCamera(), () => {})
   restoredSale.restore(sale.snapshot())
-  assert.equal(restoredSale.rewards.collect(2), 200)
-  assert.equal(restoredSale.rewards.discover(0), 40)
+  assert.equal(restoredSale.rewards.collect(2), 1000000)
+  assert.equal(restoredSale.rewards.discover(0), 20)
   restoredSale.restore(restoredSale.snapshot())
-  assert.equal(restoredSale.cash, 300)
+  assert.equal(restoredSale.cash, 1000050)
   assert.equal(restoredSale.rewards.collect(2), 0)
   assert.equal(restoredSale.rewards.discover(0), 0)
   assert(pen.getObjectByName('Tom handoff'))
@@ -391,7 +430,7 @@ try {
   assert(marker.material.vertexColors)
   assert(new Set(marker.geometry.attributes.color.array).size > 10)
   console.log(
-    'PASS rainbow ring, speed migration, nearby pet pickup and simultaneous egg carry',
+    'PASS rainbow ring, upgrade migration, inventory pickup and simultaneous egg carry',
   )
   const cracked = pen.getObjectByName('Cracked egg')
   assert(cracked)

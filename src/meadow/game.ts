@@ -5,7 +5,7 @@ import { egg, spoon, rainbow, oval } from './models'
 import { pet } from './pets'
 import { crackEffect } from './crack'
 import { weather } from './drops'
-import { meadow, insideZone, buyer, trader } from './world'
+import { meadow, insideZone, buyer, trader, walkable } from './world'
 export type GameSound =
   | 'crack'
   | 'catch'
@@ -123,44 +123,35 @@ export function game(
     until = 0
   }
   function togglePetSlot() {
-    if (!held) return say('Face a pet and press T to pick it up')
+    if (!held) return say('Open Pets (F) to pick up an animal')
     equip(passenger.visible ? 0 : 2)
   }
-  // Choose by facing direction on the ground so flying pets are reachable too.
-  function targetPet() {
-    if (held) return -1
-    let best = -1,
-      score = Infinity
-    const yaw = camera.rotation.y
-    pets.forEach((p, i) => {
-      const dx = p.model.position.x - pos.x,
-        dz = p.model.position.z - pos.z,
-        d = Math.hypot(dx, dz)
-      const forward = -dx * Math.sin(yaw) - dz * Math.cos(yaw)
-      if (d > 2.5 || (d > 0.45 && forward < 0.68 * d)) return
-      const rank = d - forward + 0.12 * d
-      if (rank < score) {
-        best = i
-        score = rank
-      }
-    })
-    return best
-  }
-  function togglePet() {
-    const i = targetPet()
-    if (!held && i < 0) return say('Move closer and face a pet · T Pick up')
+  function takePet(animal: (typeof pets)[number]) {
+    const i = pets.indexOf(animal)
+    if (held || i < 0) return false
     pickup(i)
+    return true
+  }
+  function placePet() {
+    if (!held || !passenger.visible) return false
+    const x = pos.x - 1.55 * Math.sin(camera.rotation.y),
+      z = pos.z - 1.55 * Math.cos(camera.rotation.y)
+    if (Math.abs(x) < 4.5 && z > 3 && z < 10.5 && walkable(x, z))
+      held.model.position.set(x, held.model.position.y, z)
+    returnToPen()
+    say('Back in the pen')
+    return true
+  }
+  function returnToPen() {
+    if (!held) return
+    grip.clear()
+    if (passenger.visible) equip(1)
+    held.model.visible = true
+    held = undefined
+    until = 0
   }
   function pickup(i: number) {
-    if (held) {
-      grip.clear()
-      if (passenger.visible) equip(1)
-      held.model.visible = true
-      held = undefined
-      until = 0
-      return
-    }
-    if (!pets[i]) return
+    if (!pets[i] || held) return
     held = pets[i]
     const miniature = held.model.clone()
     miniature.rotation.set(0, 0.14, 0)
@@ -171,11 +162,16 @@ export function game(
     const fit = Math.min(0.474 / size.y, 0.948 / size.x, 0.798 / size.z)
     // Enlarge compact pets and back the grip away enough to keep faces in view.
     const small = held.height <= 1.25 || size.y * fit < 0.34
-    const scale = fit * (small ? 2.5 : 1)
-    passenger.position.set(0, small ? -0.68 : -0.465, small ? -1.57 : -0.95)
+    const scale = fit * 2 * (small ? 2.5 : 1)
+    const depth = Math.max(
+      small ? 2.62 : 1.21,
+      bounds.max.z * scale +
+        (size.x * scale) / (1.26 * Math.max(0.4, camera.aspect)),
+    )
+    passenger.position.set(0, small ? -1.47 : -0.74, -depth)
     passenger.children.slice(1).forEach((palm) => {
-      palm.scale.setScalar(small ? 1.6 : 1)
-      palm.position.x = Math.sign(palm.position.x) * (small ? 0.19 : 0.106)
+      palm.scale.setScalar(small ? 2.8 : 1.45)
+      palm.position.x = Math.sign(palm.position.x) * (small ? 0.39 : 0.19)
     })
     miniature.scale.setScalar(scale)
     miniature.position.y = -bounds.min.y * scale + 0.012
@@ -214,7 +210,7 @@ export function game(
   }
   add(0, 1.2, 7.2)
   function removePet(i: number) {
-    if (held && pets[i] === held) pickup(i)
+    if (held && pets[i] === held) returnToPen()
     if (pets[i]) scene.remove(pets.splice(i, 1)[0].model)
   }
   function caught(id: number) {
@@ -393,7 +389,7 @@ export function game(
     const arrow = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][
       ((Math.round((angle * 4) / Math.PI) % 8) + 8) % 8
     ]
-    const target = pets[targetPet()]
+
     celebration -= dt
     const hatch = celebration <= 0 ? hatches.shift() : undefined
     if (hatch) {
@@ -404,26 +400,22 @@ export function game(
     const guide = canTalk()
       ? 'E · Talk to Tom'
       : held && passenger.visible
-        ? 'Take ' + held.model.name + ' to Tom · T Return'
-        : target
-          ? 'T · Pick up ' +
-            target.model.name +
-            (carried >= 0 && nearest() >= 0 ? ' · E Place egg' : '')
-          : !hand.visible
-            ? '1 · Equip spoon'
-            : carried >= 0
-              ? nearest() >= 0
-                ? 'E · Place egg'
-                : arrow + '  Return to an open nest'
-              : zone
-                ? 'Line up the spoon · Avoid red rings'
-                : arrow + '  Walk through the Catch Zone arch'
+        ? 'Take ' + held.model.name + ' to Tom · Left click to return to pen'
+        : !hand.visible
+          ? '1 · Equip spoon'
+          : carried >= 0
+            ? nearest() >= 0
+              ? 'E · Place egg'
+              : arrow + '  Return to an open nest'
+            : zone
+              ? 'Line up the spoon · Avoid red rings'
+              : arrow + '  Walk through the Catch Zone arch'
     return {
       warning,
       rareEggs,
       hatch,
       paid,
-      target,
+
       guide: elapsed < until ? notice : guide,
     }
   }
@@ -444,7 +436,8 @@ export function game(
     rewards,
     tick,
     buy,
-    togglePet,
+    takePet,
+    placePet,
     togglePetSlot,
     get petEquipped() {
       return passenger.visible
@@ -456,18 +449,16 @@ export function game(
     },
     snapshot,
     restore(data: ReturnType<typeof snapshot>) {
-      // Migrate the previous eight-level speed limit without losing saved progress.
-      if (
-        Number.isInteger(data.levels[1]) &&
-        data.levels[1] > upgrades[1][3] &&
-        data.levels[1] <= 8
-      )
-        data = {
-          ...data,
-          levels: data.levels.map((level, i) =>
-            i === 1 ? upgrades[1][3] : level,
-          ),
-        }
+      // Retain legacy pets and eggs even when the old pen exceeded today's cap.
+      const oldCaps = [7, 8, 6, 6, 8, 3]
+      data = {
+        ...data,
+        levels: data.levels.map((l, i) =>
+          Number.isInteger(l) && l <= oldCaps[i]
+            ? Math.min(l, upgrades[i][3])
+            : l,
+        ),
+      }
       const valid = (id: number) => Number.isInteger(id) && !!catalog[id]
       if (
         !Number.isSafeInteger(data.cash) ||
@@ -489,7 +480,7 @@ export function game(
               j.remaining <= tiers[j.id >> 1][2]),
         ) ||
         data.ids.length + data.jobs.filter(Boolean).length >
-          5 + data.levels[0] ||
+          (data.levels[0] === 5 ? 12 : 5 + data.levels[0]) ||
         (data.carried !== -1 && !valid(data.carried)) ||
         !Number.isInteger(data.held) ||
         data.held < -1 ||

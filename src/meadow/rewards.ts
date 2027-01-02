@@ -1,8 +1,8 @@
 import { catalog } from './config'
 export const quests = [
-  { key: 'catch', label: 'Catch eggs', goal: 5, bonus: 150 },
-  { key: 'hatch', label: 'Hatch pets', goal: 3, bonus: 300 },
-  { key: 'sell', label: 'Sell to Tom', goal: 1, bonus: 200 },
+  { key: 'catch', label: 'Catch eggs', goal: 5, bonus: 1000 },
+  { key: 'hatch', label: 'Hatch pets', goal: 3, bonus: 25000 },
+  { key: 'sell', label: 'Sell to Tom', goal: 1, bonus: 1000000 },
 ] as const
 type Event = (typeof quests)[number]['key']
 type Progress = {

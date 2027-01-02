@@ -776,3 +776,13 @@ body.free #quests button:enabled:hover {
     font-size: 13px;
   }
 }
+
+#hatch .hatch-body {
+  width: clamp(64px, 12vh, 116px);
+  aspect-ratio: 1;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 4px #001b2270);
+}
+#quests strong {
+  overflow-wrap: anywhere;
+}

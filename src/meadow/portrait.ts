@@ -2,8 +2,9 @@ import * as T from 'three'
 import { pet } from './pets'
 const cache = new Map<number, string>()
 let renderer: T.WebGLRenderer | undefined
-export function portrait(id: number) {
-  const known = cache.get(id)
+export function portrait(id: number, fullBody = false) {
+  const key = fullBody ? -1 - id : id
+  const known = cache.get(key)
   if (known) return known
   const scene = new T.Scene()
   const { model } = pet(scene, id)
@@ -31,9 +32,28 @@ export function portrait(id: number) {
   sun.position.set(-3, 4, 5)
   scene.add(sun, new T.HemisphereLight(0xffffff, 0xc3c1f4, 1.94))
   renderer ??= new T.WebGLRenderer({ alpha: true, antialias: true })
-  renderer.setSize(120, 120)
+  if (fullBody) frameHatch(model, id, cam)
+  const pixels = fullBody ? 256 : 120
+  renderer.setSize(pixels, pixels)
   renderer.render(scene, cam)
   const url = renderer.domElement.toDataURL()
-  cache.set(id, url)
+  cache.set(key, url)
   return url
+}
+export function frameHatch(
+  model: T.Group,
+  id: number,
+  cam: T.OrthographicCamera,
+) {
+  model.rotation.set(0.14, id === 12 ? 0.15 : 0.67, 0, 'YXZ')
+  const bounds = new T.Box3().setFromObject(model, true)
+  const center = bounds.getCenter(new T.Vector3()),
+    size = bounds.getSize(new T.Vector3())
+  const radius = Math.max(size.x, size.y) * 0.55
+  cam.position.copy(center)
+  cam.position.z += 5
+  cam.lookAt(center)
+  cam.left = cam.bottom = -radius
+  cam.right = cam.top = radius
+  cam.updateProjectionMatrix()
 }

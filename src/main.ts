@@ -113,7 +113,15 @@ function boot() {
   const banner = el('hatch')
   let bannerTime = 0
   function showHatch(id: number, fresh: boolean) {
-    banner.replaceChildren(face(id))
+    const body = document.createElement('img')
+    body.className = 'hatch-body'
+    body.alt = catalog[id][0]
+    try {
+      body.src = portrait(id, true)
+      banner.replaceChildren(body)
+    } catch {
+      banner.replaceChildren(face(id))
+    }
     if (fresh) {
       const badge = document.createElement('strong')
       badge.textContent = 'NEW'
@@ -263,7 +271,7 @@ function boot() {
           'summary',
           animal
             ? 'Press 2 to hold your pet, then talk to me again.'
-            : 'Hi, I’m Tom! Pick up a pet with T and bring it here for an offer.',
+            : 'Hi, I’m Tom! Pick up a pet in Pets (F) and bring it here for an offer.',
         )
       const leave = document.createElement('button')
       leave.textContent =
@@ -273,7 +281,7 @@ function boot() {
     }
     el('save-game').hidden = tab !== 'settings'
     if (tab === 'pen') {
-      const free = g.capacity() - g.pets.length - g.reserved()
+      const free = Math.max(0, g.capacity() - g.pets.length - g.reserved())
       text(
         'summary',
         g.pets.length +
@@ -436,12 +444,22 @@ function boot() {
               t[3],
             )
           item.firstElementChild?.replaceWith(face(id))
-          if (g.held === animal) item.append('Carried · Paused')
+          if (g.held === animal) item.append('In slot 2 · Paused')
+          else {
+            const take = document.createElement('button')
+            take.textContent = 'Pick up'
+            take.disabled = !!g.held
+            take.onclick = () => {
+              if (dialog.open && tab === 'pets' && g.takePet(animal))
+                dialog.close()
+            }
+            item.append(take)
+          }
         })
       if (g.pets.length)
         text(
           'summary',
-          'Highest income first · Face a nearby pet and press T to pick up or return it. 2 equips or stows your pet. Hold it at the stand and press E to talk to Tom.',
+          'Highest income first · Pick up one pet for slot 2. Press 2 to equip or stow it. Left click to return it to the pen or press E near Tom to sell.',
         )
     }
   }
@@ -483,6 +501,9 @@ function boot() {
       })
     }
   }
+  canvas.addEventListener('click', (e) => {
+    if (e.button === 0 && controls.active && !dialog.open) g.placePet()
+  })
   window.addEventListener('keydown', (e) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
     const target = (
@@ -506,7 +527,7 @@ function boot() {
       return
     }
     if (!controls.active) return
-    if (e.code === 'KeyT') g.togglePet()
+
     if (e.code === 'KeyE' && g.interact() === 'tom') open('tom')
     if (e.code === 'KeyQ') g.dropEgg()
     if (e.code === 'Digit2' || e.code === 'Numpad2') g.togglePetSlot()
@@ -526,6 +547,14 @@ function boot() {
     point.set(x, y, z)
     const d = point.distanceTo(camera.position)
     point.project(camera)
+    // Keep world labels off the pet held in front of the camera.
+    if (
+      g.petEquipped &&
+      kind !== 'zone' &&
+      Math.abs(point.x) * camera.aspect < 0.56 &&
+      point.y < 0.48
+    )
+      return
     if (
       Math.abs(point.x) > 1 ||
       Math.abs(point.y) > 1 ||
@@ -612,11 +641,7 @@ function boot() {
         v.x,
         v.y + p.height,
         v.z,
-        name +
-          ' · ' +
-          money(rate) +
-          '/s' +
-          (s.target === p ? ' · T Pick up' : ''),
+        name + ' · ' + money(rate) + '/s',
         'animal',
         s.paid ? rate : 0,
       )
